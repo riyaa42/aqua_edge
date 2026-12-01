@@ -39,3 +39,6 @@ gateway-data/
 
 # Raw experiment logs (tables and figures are in experiments/results/)
 experiments/runs/
+
+# Local tooling (never commit)
+academic-humanizer/
