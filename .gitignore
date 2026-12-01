@@ -3,8 +3,20 @@
 __pycache__/
 *.pyc
 
+# Frontend build dependencies and output
+dashboard/frontend/**/node_modules/
+dashboard/frontend/**/dist/
+
 # Paper PDFs are copyrighted and this repo is public: see presentation/initial/references.md
 presentation/**/Papers/
+simulation/scale/docs/presentations/first/Papers/
+
+# Report build output
+report/**/*.aux
+report/**/*.log
+report/**/*.out
+report/build.log
+report/compare/**/alerts*.csv
 
 # Downloaded or regenerated simulation files (see simulation/dashboard/README.md)
 simulation/dashboard/data/swifeed/*
@@ -13,6 +25,8 @@ simulation/dashboard/data/cache_county/
 simulation/dashboard/results/
 simulation/dashboard/webots/results/
 simulation/dashboard/temp.*
+simulation/scale/simulation/webots/results/
+simulation/scale/simulation/temp.*
 temp.*
 
 # Webots per-user window layout
@@ -21,13 +35,17 @@ temp.*
 # Live simulation output (rebuilt every run)
 simulation/dashboard/live/run/
 simulation/dashboard/ns3/replay_result.csv
+simulation/scale/simulation/live/run/
+simulation/scale/simulation/ns3/replay_result.csv
 detection/leakage/results/
 detection/consumption/results/
+simulation/scale/leak_detection/results/
 
 # Downloaded datasets (large, and licensed separately: see detection/quality/README.md)
 detection/quality/data/
 tinyml/quality/data/
 tinyml/*/results/
+simulation/scale/tinyml/data/
 
 # Secret radio keys and runtime dashboard state
 *keys.json
@@ -39,3 +57,6 @@ gateway-data/
 
 # Raw experiment logs (tables and figures are in experiments/results/)
 experiments/runs/
+
+# Local tooling (never commit)
+academic-humanizer/

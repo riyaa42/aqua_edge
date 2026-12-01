@@ -1,0 +1,549 @@
+\documentclass[conference]{IEEEtran}
+\usepackage[T1]{fontenc}
+\usepackage{mathptmx}
+\usepackage{amsmath}
+\usepackage{amssymb}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{multirow}
+\usepackage{array}
+\usepackage{xcolor}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,fit,backgrounds,calc,shapes.geometric}
+\usepackage{cite}
+\usepackage{url}
+\usepackage[hidelinks]{hyperref}
+
+\definecolor{ink}{HTML}{14213D}
+\definecolor{teal}{HTML}{1B7F79}
+\definecolor{aqua}{HTML}{7CC6C1}
+\definecolor{sand}{HTML}{E3A857}
+\definecolor{coral}{HTML}{C8553D}
+\definecolor{slate}{HTML}{8D99AE}
+
+% Every mention of a reference system carries what Aqua Edge takes from it.
+\newcommand{\pSharma}{Sharma et al.~\cite{sharma2026} (8-bit on-device water-quality classifier)}
+\newcommand{\pAlghamdi}{Alghamdi et al.~\cite{alghamdi2022} (pressure-drop leak rule and valve closure over LoRaWAN)}
+\newcommand{\pBabazadeh}{Babazadeh~\cite{babazadeh2019} (anomaly detection on the node, only anomalies sent over LoRa)}
+\newcommand{\pMariadhason}{Mariadhason et al.~\cite{mariadhason2026} (timestamped store-and-forward to SD card)}
+\newcommand{\pPagano}{Pagano et al.~\cite{pagano2024} (EPANET and ns-3 co-simulation of a water network)}
+\newcommand{\pAli}{Ali et al.~\cite{ali2022} (mass balance of supply versus branch flows, plus quality sensing)}
+
+\graphicspath{{figures/}}
+\renewcommand{\topfraction}{0.9}
+\renewcommand{\dbltopfraction}{0.9}
+\renewcommand{\textfraction}{0.07}
+\renewcommand{\floatpagefraction}{0.75}
+\renewcommand{\dblfloatpagefraction}{0.75}
+\setcounter{topnumber}{3}
+\setcounter{dbltopnumber}{3}
+\setcounter{totalnumber}{5}
+
+\begin{document}
+
+\title{Aqua Edge: An Offline-First LoRa Edge System for Joint Water-Quality, Leakage and Abnormal-Consumption Monitoring in Residential Buildings}
+
+\author{
+\IEEEauthorblockN{Riya Arora}
+\IEEEauthorblockA{Student ID: 2410110274\\CSD457 Internet of Things}
+\and
+\IEEEauthorblockN{Sabarigirish Manikandan}
+\IEEEauthorblockA{Student ID: \textbf{ID-SABARI}\\CSD457 Internet of Things}
+\and
+\IEEEauthorblockN{Breeti Bandyopadhyay}
+\IEEEauthorblockA{Student ID: 2410110105\\CSD457 Internet of Things}
+}
+
+\maketitle
+
+\begin{abstract}
+Water problems in a residential building take three forms: contaminated supply, hidden pipe leaks and abnormal water use in a flat. Most IoT systems we reviewed handle only one of these, and the combined designs stream every reading to the cloud, so detection stops when the Internet goes down. Our goal was one low-cost in-building system that detects all three locally and survives link outages. In Aqua Edge, each flat and the rooftop tank have a Raspberry Pi node with a 433~MHz LoRa radio. Each node runs its own checks: the IS~10500 limit check, a 324-byte int8 neural network that suggests the cause of contamination, flow-and-pressure leak rules and a usage check. A local gateway runs the checks that need several nodes, such as a building water balance and leak location. Packets are encrypted and kept on the SD card during outages. Because of a hardware fault, we tested the unchanged code in simulation: 870 controlled trials, a 21-node EPANET and LoRa co-simulation checked with ns-3, and five external datasets. All 90 flat leaks, 20 down-pipe bursts and 360 out-of-limit water events were detected, with median delays of 9~min for medium leaks and 2~min for contamination. A cloud version of the same code needed 16 times more node data. On a shared 20-flat test bench against ten other methods, our usage detector had the best precision (0.96) and the fewest false alarms (0.036 per flat-day). On-node rules and short LoRa summaries can therefore protect a building without the cloud.
+\end{abstract}
+
+\begin{IEEEkeywords}
+Edge computing, LoRa, TinyML, leak detection, water quality, IS 10500, store-and-forward, ns-3, EPANET.
+\end{IEEEkeywords}
+
+\section{Introduction}
+In most Indian apartment buildings, water from the municipal line or a borewell is pumped to a tank on the roof and then flows down to each floor through a vertical pipe. We focus on three things that can go wrong in this setup. The first is unsafe water. If the tank gets dirty water after rain runoff, or some chemical gets in, it reaches every tap in the building within a few minutes. The second is leaks. These waste water quietly, and the biggest ones tend to be in the shared pipe, where no flat's meter can see them. The third is abnormal water use, for example water running in the middle of the night, or no water used at all for a long time in a flat where someone lives. This can mean a fault, or that a resident needs help.
+
+None of these problems is new, and each has been tackled on embedded hardware. \pSharma{} run a water-quality classifier on an ESP32. \pAlghamdi{} shut a smart valve when the pressure drops. \pBabazadeh{} look for pipe anomalies on an Arduino and only send the anomalous data. \pAli{} put quality sensing and flow-balance leak detection in one system, which was the only combined design we came across. In their system, though, all the detection happens in the cloud. Every reading goes over Wi-Fi to Firebase every 3~s, so if the Internet connection drops, detection and alarms stop too. That is not a good time for a building to lose its monitoring.
+
+So the question we started with was simple: can one low-cost system inside the building detect all three problems, act on them by itself, and keep running when the gateway, the radio link or the Internet fails? The main things we contribute are:
+\begin{enumerate}
+\item An edge design in which quality, leak and usage detection all run on the nodes. Only the checks that need several nodes run on a local gateway, and no protective action needs the cloud (Section~\ref{sec:arch}).
+\item A water-quality pipeline where the IS~10500 limit check always has the final say. The 324-byte int8 network is only used to suggest the cause, because we found that a classifier on its own does a poor job of reproducing the limits (Section~\ref{sec:quality}).
+\item A LoRa protocol that works with a single half-duplex gateway, using time slots, listen-before-talk for alerts, a signed beacon, flushing in turns after an outage, and AES-SIV encryption (Section~\ref{sec:comms}).
+\item Testing at three levels (870 controlled trials, a 21-node EPANET and LoRa co-simulation checked with ns-3, and the SWI-FEED, Cache County, GECCO 2019, Kenya and CSU ROSS datasets), along with a comparison against six published systems and a cloud version of our own system (Sections~\ref{sec:setup} and~\ref{sec:results}).
+\item An account of the methods that failed and the numbers that made us replace them (Section~\ref{sec:lessons}).
+\end{enumerate}
+
+The rest of this report is organized as follows. Section~\ref{sec:related} reviews the background and six related systems and states the research gap. Section~\ref{sec:solution} presents our proposed solution: the architecture, the detection methods on the nodes and the gateway, and the LoRa protocol. Section~\ref{sec:setup} describes the implementation, the experimental setup, the parameters and the evaluation metrics. Section~\ref{sec:results} presents and discusses the results, including a comparison with the reference systems, a head-to-head test on one building, a cloud baseline and the design changes that did not work. Section~\ref{sec:conclusion} concludes the report with its limitations and future work.
+
+\section{Literature Review}
+\label{sec:related}
+\textbf{Background.} LoRa modulation trades data rate for link margin so short sub-GHz packets can cross concrete floors without Wi-Fi or cellular coverage~\cite{semtech,magrin2017}. In TinyML, floating-point layers are quantised to 8-bit weights and 32-bit accumulators, fitting small neural networks into a few hundred bytes on an edge node without a cloud runtime~\cite{david2021tflm}. Because individual flat meters cannot see a leak on the shared vertical pipe upstream of them, a hydraulic mass balance compares the volume leaving the rooftop tank against the sum of the flats' metered volumes over a fixed interval. Table~\ref{tab:features} lists the six systems we built on and what each of them can do.
+
+\textbf{Water quality on the device.} \pSharma{} use a 4-20-10-3 multilayer perceptron with pH, TDS, turbidity and temperature as inputs. They quantise it to int8 with TensorFlow Lite Micro~\cite{david2021tflm} and report 99.28\% accuracy in five-fold cross-validation, with a 14.5~KB model that takes about 1~ms per prediction on an ESP32. Their labels come from a dataset they collected themselves. \pMariadhason{} track the same four parameters but send them over a mix of LoRa and Wi-Fi. They report 99.8\% packet delivery and also forecast trends using machine learning.
+
+\textbf{Leak detection over LoRa.} \pAlghamdi{} simulated up to 1,800 LoRaWAN nodes in OMNeT++ with FLoRa. Each house reports every 1,800~s, switches to every 300~s once the pressure goes below a threshold, and then closes a valve. With 72 houses in 1~km$^2$ all packets got through, but at 25~km$^2$ delivery fell to 88\%. They do not report how accurate the leak detection is. \pBabazadeh{} compress the raw pressure signal on an Arduino101 using a modified Lempel--Ziv algorithm. A change in how well the data compresses is treated as an anomaly, and only those segments are sent.
+
+\textbf{Integrated and simulated systems.} \pAli{} flag a leak when the supply flow is more than 10\% higher than the total of the branch flows. They picked 10\% because each sensor has about 5\% error. While the system is online it detects a leak within one 3~s sample. \pPagano{} connect EPANET/WNTR with an ns-3 LoRaWAN simulation to study energy use and data volume in networks with thousands of nodes. We borrowed this co-simulation idea for a single building, and we were able to reproduce their NET\_6 network exactly.
+
+\textbf{Gap and objective.} Looking at Table~\ref{tab:features}, none of these systems detects all three problems on the node, takes action locally and recovers its data after an outage. Our objective with Aqua Edge was to close that gap in one in-building system. Nodes handle their own checks and valves locally, while a local gateway runs cross-node pipe checks and collects buffered backlogs once a link returns.
+
+\begin{table*}[!t]
+\centering
+\caption{Capabilities of the reference systems and Aqua Edge. \checkmark: present; $\circ$: partial; --: absent or not reported.}
+\label{tab:features}
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}lccccccc@{}}
+\toprule
+ & Sharma~\cite{sharma2026} & Alghamdi~\cite{alghamdi2022} & Babazadeh~\cite{babazadeh2019} & Mariadhason~\cite{mariadhason2026} & Pagano~\cite{pagano2024} & Ali~\cite{ali2022} & \textbf{Aqua Edge} \\
+\midrule
+Water-quality detection & \checkmark & -- & -- & \checkmark & -- & $\circ$ (sensing) & \checkmark \\
+Leak detection & -- & \checkmark & \checkmark & -- & \checkmark & \checkmark & \checkmark \\
+Abnormal-consumption detection & -- & -- & $\circ$ & -- & -- & $\circ$ (metering) & \checkmark \\
+Decision taken on the node & \checkmark & $\circ$ & \checkmark & -- & -- & -- & \checkmark \\
+Works with no Internet & $\circ$ & -- & $\circ$ & $\circ$ & n/a & -- & \checkmark \\
+Local actuation (valve) & \checkmark & \checkmark & -- & -- & -- & -- & \checkmark \\
+Store-and-forward after outage & -- & -- & -- & \checkmark & -- & $\circ$ (queue) & \checkmark \\
+Leak localisation & -- & -- & -- & -- & $\circ$ & $\circ$ (branch) & \checkmark (floor) \\
+Long-range low-power radio & -- & \checkmark & \checkmark & \checkmark & \checkmark & -- & \checkmark \\
+Encrypted, authenticated packets & -- & $\circ$ & -- & -- & -- & -- & \checkmark \\
+Evaluation & prototype & simulation & prototype & prototype & simulation & prototype & sim.\ + datasets \\
+\bottomrule
+\end{tabular}
+\end{table*}
+
+\section{Proposed Solution and Methodology}
+\label{sec:solution}
+
+\subsection{System architecture}
+\label{sec:arch}
+Fig.~\ref{fig:arch} shows the setup for the building we use as our example throughout the report, which we call Building B. It has five floors with four flats each, a tank on the roof and one down pipe with a branch to every floor. The project has two builds of the same design. The \emph{hardware build} is the node and gateway software written to run on the Raspberry Pi nodes and the laptop gateway. The \emph{simulation build} is a copy adapted to our 21-node live co-simulation, which advances in 1-minute steps. Most rules are the same in both; where a rule or timer differs, we say so.
+
+\begin{figure*}[!t]
+\centering
+\includegraphics[width=\textwidth]{fig_arch}
+\caption{Aqua Edge architecture (hardware build). Single-node decisions are taken on the node and multi-node decisions on the building gateway. The LoRa link carries alerts, 15-minute summaries, commands and, after an outage, the messages stored on SD. No protective action depends on the Internet.}
+\label{fig:arch}
+\end{figure*}
+
+\textbf{Nodes.} In the hardware design, every node is a mains-powered Raspberry Pi 3B with an SX1278 LoRa module over SPI, a DS3231 real-time clock, a microSD card, status LEDs, a buzzer and a valve relay. In the hardware build, the 20 flat nodes each read a flow meter and a pressure sensor and control a shut-off valve. The tank node reads pH, TDS, turbidity, temperature, tank level, inflow and outflow, and controls the tank outlet valve. In the simulation build, only the tank has a valve, and four flats also read simulated down-pipe flow meters. All detection code uses plain Python with only the standard library, and the neural network uses integer arithmetic only. Because hardware access goes through an abstraction layer (\texttt{hal/}), the same node program runs in containers and inside the simulator. As noted in Section~\ref{sec:setup}, a GPIO fault on our Pi prevented pin-level hardware tests.
+
+\textbf{Gateway.} The gateway is an ordinary computer with a LoRa modem, designed around a NodeMCU ESP8266 wired to an SX1278 over SPI and connected over USB serial using CRC-checked COBS frames. It receives and checks packets, runs multi-node analytics, and ranks open problems for maintenance. Snapshots go to a local dashboard over HTTP through a persistent disk outbox, with no Internet connection required.
+
+\textbf{Division of work.} Our rule was that if a detector only needs one node's data, it runs on that node, and if not, it runs on the gateway. Fig.~\ref{fig:flowchart} shows one 1-minute cycle of an edge node under this split, and Algorithm~1 gives the corresponding node and gateway procedures. A flat node still protects its flat when the radio or the gateway is down, and the radio only has to carry alerts and a summary every 15 minutes, not every reading. The idea is close to that of \pBabazadeh{}, but we used simpler statistics instead of compression.
+
+\begin{figure}[!t]
+\centering
+\resizebox{\columnwidth}{!}{%
+\begin{tikzpicture}[
+  font=\scriptsize, >={Stealth[length=1.8mm]},
+  stepbox/.style={draw=ink, line width=0.55pt, rounded corners=2pt, fill=white, align=center, inner sep=3pt, minimum width=4.6cm},
+  dec/.style={draw=teal, line width=0.6pt, diamond, aspect=2.6, fill=aqua!22, align=center, inner sep=1.2pt},
+  act/.style={stepbox, fill=sand!35, minimum width=2.3cm},
+  radio/.style={stepbox, fill=teal!15, minimum width=4.6cm}]
+\node[stepbox] (r) {Read 1-min sample $(t_d, r)$ and incoming packets};
+\node[dec, below=0.32cm of r] (fin) {All expected sensors finite?};
+\node[act, right=0.35cm of fin] (miss) {Reset run counts;\\yellow sensor LED};
+\node[dec, below=0.35cm of fin] (lrn) {$t_d < 24$~h learning window?};
+\node[act, right=0.35cm of lrn] (upb) {Update hourly $\bar x_h,\sigma_h$;\\tank still checks IS 10500};
+\node[stepbox, below=0.35cm of lrn] (chk) {Run node detectors; blend clean hours ($\alpha{=}1/14$)};
+\node[dec, below=0.32cm of chk] (al) {New \texttt{ALERT} confirmed?};
+\node[act, right=0.35cm of al] (shut) {Close valve, buzz,\\save \texttt{\_open.json}};
+\node[stepbox, below=0.35cm of al] (sum) {Accumulate volume/pressure; if $\lfloor t_d/900\rfloor$ changed, queue \texttt{SUM}};
+\node[radio, below=0.32cm of sum] (tx) {Atomic SD save $\rightarrow$ if gateway heard ($\le 15$~s), send \texttt{ALERT} (LBT)\\and \texttt{SUM} (TDMA slot); else back off until signed \texttt{BEACON} flush};
+\draw[->, ink] (r) -- (fin);
+\draw[->, coral] (fin.east) -- node[above, font=\tiny]{no} (miss.west);
+\draw[->, ink] (fin.south) -- node[left, font=\tiny]{yes} (lrn.north);
+\draw[->, ink] (lrn.east) -- node[above, font=\tiny]{yes} (upb.west);
+\draw[->, ink] (lrn.south) -- node[left, font=\tiny]{no} (chk.north);
+\draw[->, ink] (chk) -- (al);
+\draw[->, coral] (al.east) -- node[above, font=\tiny]{yes} (shut.west);
+\draw[->, ink] (al.south) -- node[left, font=\tiny]{no} (sum.north);
+\draw[->, ink] (miss.south) |- (sum.east);
+\draw[->, ink] (upb.south) |- (sum.east);
+\draw[->, ink] (shut.south) |- (sum.east);
+\draw[->, ink] (sum) -- (tx);
+\end{tikzpicture}%
+}
+\caption{Flowchart of the 1-minute edge node loop (hardware build). Radio polling runs between steps for beacons, acknowledgements and commands.}
+\label{fig:flowchart}
+\end{figure}
+
+\begin{figure}[!t]
+\footnotesize
+\setlength{\fboxsep}{5pt}
+\noindent\fbox{\parbox{\dimexpr\columnwidth-12pt\relax}{%
+\textbf{Algorithm 1:} Edge node step and gateway pipe-leak check (hardware build)\par\vspace{2pt}\hrule\vspace{3pt}
+\textbf{Node \texttt{step()} (once per minute $t_d$):}
+\begin{enumerate}
+\item Receive authenticated packets: on \texttt{ACK}$(s)$ delete $s$ from SD queue; on fresh \texttt{BEACON} after $>15$~s silence schedule backlog at $t + 0.15k$~s (alerts before summaries); on new \texttt{CMD} apply action and reply \texttt{GOT}.
+\item If any expected reading in $r$ is missing, zero consecutive-minute counters; else if $t_d < t_0 + 86400$, update hourly baseline $(\bar x_h,\sigma_h)$ (tank still runs \texttt{check\_standards}).
+\item After learning: on tank, smooth 3 readings, run IS~10500 check (\texttt{confirm}=3, \texttt{clear}=10) then int8 MLP, plus outflow/level rules; on flat, run night, continuous, flow+pressure and usage rules.
+\item For each newly confirmed \texttt{ALERT}: record in \texttt{<node>\_open.json}, queue \texttt{ALERT}, buzz and close local valve; reopen via \texttt{reopen\_when\_normal()} once conditions clear and 30 clean readings pass.
+\item If $i = \lfloor t_d/900\rfloor \neq i_{\text{prev}}$, queue \texttt{SUM}$(i_{\text{prev}})$ for slot $k\cdot 60/N + 0.2$~s and atomically save state to SD.
+\end{enumerate}
+\vspace{2pt}
+\textbf{Gateway \texttt{mass\_balance()} (on incoming \texttt{SUM} for block $i$):}
+\begin{enumerate}
+\item If any node has been silent $\ge 45$~min, emit \texttt{NODE\_SILENT} and \texttt{BALANCE\_PAUSED}. Wait until \texttt{SUM}$(i)$ arrives from tank and all flats.
+\item If $V_{\text{tank}}(i) \ge 5$~L, compute $e_i = 100\,(V_{\text{tank}}(i) - \sum_{f} V_f(i))/V_{\text{tank}}(i)$; if $e_i \le 10\%$ and no leak is active, update each flat's baseline $\bar p_f \leftarrow 0.9\bar p_f + 0.1 p_{\text{mean},f}(i)$.
+\item If $e_{i-1} > 10\%$ and $e_i > 10\%$ (two blocks in a row): compute floor drops $d_s = \text{mean}_{f\in s}(\bar p_f - p_{\text{mean},f}(i))$ and headloss steps $\Delta_s = d_s - d_{\text{up}(s)}$; pick deepest floor with $\Delta_s \ge 0.022$~m (or \texttt{unlocalised} if $\max d_s < 0.05$~m), emit \texttt{PIPE\_LEAK} and send \texttt{CMD}.
+\end{enumerate}}}
+\end{figure}
+
+\subsection{Water quality: limits first, model second}
+\label{sec:methods}\label{sec:quality}
+In the hardware build, the tank node runs two safety and attribution tracks on a 3-reading moving average, alongside an experimental temporal autoencoder. Each track needs 3 bad averages in a row to raise an alert and 10 clean averages in a row to clear it.
+\begin{enumerate}
+\item \textbf{Limit check} based on IS~10500:2012~\cite{is10500}: pH between 6.5 and 8.5, TDS up to 500~ppm and turbidity up to 5~NTU. If a limit is broken, the node raises \texttt{QUALITY\_LIMIT\_VIOLATION} with the readings and a bit mask showing which limits failed. This check always wins, and nothing the model says can cancel it.
+\item \textbf{Cause attribution} using a 4-16-8-3 multilayer perceptron. Its inputs are temperature, pH, $\log(1{+}\mathrm{TDS})$ and $\log(1{+}\mathrm{turbidity})$, and its outputs are NORMAL, RUNOFF and CHEMICAL. After training we quantised it to 216 int8 weights and 27 int32 biases, 324~bytes in total. It runs with integer arithmetic in plain Python and takes 37~$\mu$s per reading on our development laptop.
+\item \textbf{In-range drift and temperature.} In the hardware build, the tank node also runs an 8-12-4-12-8 int8 temporal autoencoder on short- and long-term EWMA residuals across the four sensors, with no separate temperature limit. In the simulation build, the autoencoder is omitted and replaced by a 35\,$^\circ$C check for 3 minutes (\texttt{QUALITY\_HOT}) to warn against warm-water \emph{Legionella} growth.
+\end{enumerate}
+We could not find a public dataset that labels runoff and chemical contamination across all four sensors, so we made our own training mixtures. We took real ``Safe'' tap-water readings from the Kenya water-sources dataset~\cite{kenya2026} and mixed them with simulated runoff (2.5--300~NTU, pH 5.4--7.4) and with three chemical types (acidic, neutral with high TDS, and alkaline). A mixture only gets the contaminant label if it actually breaks an IS~10500 limit. We split the source rows into folds before mixing, so mixtures made from the same row never end up in both training and validation.
+
+When a quality alert is raised, the tank node closes its outlet valve straight away and queues the alert for the gateway. In the hardware build, the gateway logs and ranks the incident for the dashboard without forwarding quality alerts to flat nodes. Once every active alert clears (10 clean readings) and readings stay normal for 30 more minutes, the node reopens a valve it closed itself; an operator's \texttt{VALVE\_CLOSE} order never reopens on its own. In the simulation build, the gateway notifies every flat when the tank valve shuts. There, the tank valve stays closed until a person tests the water and presses \emph{Reopen valve}, which the dashboard recommends after 30 clean minutes.
+
+\subsection{Leak detection on flat nodes}
+Each flat node first spends 24 hours learning what its own flow and pressure look like for every hour of the day. After that it uses three rules.
+\begin{itemize}
+\item \textbf{Night flow}: more than 0.02~L/s for 30 minutes in a row between 01:00 and 05:00.
+\item \textbf{Continuous flow}: more than 0.005~L/s for 180 minutes in a row, at any time of day. Normal use always has breaks when no water runs, but a leak does not.
+\item \textbf{Flow with pressure drop}: flow above $\max(3\bar q_h, \bar q_h{+}3\sigma_h, 0.20~\mathrm{L/s})$ together with pressure more than $\max(3\sigma_{p,h}, 0.35~\mathrm{m})$ below its usual value for that hour, both lasting 10 minutes. Asking for both signals gives us the speed of a pressure rule \cite{alghamdi2022} without accusing the wrong flat.
+\end{itemize}
+A leak is only marked as over when the node sends a recovery message (\texttt{FLAT\_LEAK\_CLEARED}, after 10 minutes at or below 0.005~L/s). Open problems are written to the SD card so the node can still report the recovery after a reboot.
+
+\subsection{Abnormal consumption}
+For water use we have a statistical detector with an extra zero-flow rule. It raises \texttt{SUDDEN\_CONSUMPTION\_CHANGE} when the 6-hour rolling mean exceeds $\max(2.2\times\text{usual 6-hour mean}, 0.025~\mathrm{L/s})$ for the same time of day. It raises \texttt{UNUSUAL\_NIGHT\_CONSUMPTION} when night flow (01:00--05:00) stays above $\max(\bar q_h{+}3\sigma_h, 0.06~\mathrm{L/s})$ for 15 minutes. A high-use alert (\texttt{ABNORMAL\_CONSUMPTION} on the node, \texttt{UNUSUAL\_HIGH\_CONSUMPTION} in the standalone detector) fires when flow stays above $\max(3\bar q_h, 0.05~\mathrm{L/s})$ for 60 minutes, and \texttt{PROLONGED\_ZERO\_FLOW} fires after 24 hours at or below 0.002~L/s in an occupied flat. In the hardware build, these four rules carry \texttt{ALERT} severity and close the flat's valve until recovery. In the simulation build, flats have no valves, so usage alerts are informational only. The hardware build has no rule for irregular use, so we also tested a version we call \emph{Aqua Edge v2} with one more rule. It counts how many times the 1-minute flow jumps between six levels (off, trickle, tap, shower, several fixtures, burst) during the last hour. If the count stays above $\max(\mu_h + 4\sigma_h, 8)$ for 15 minutes it raises \texttt{IRREGULAR\_BURST\_PATTERN}, where $\mu_h$ and $\sigma_h$ are learned for each hour on the first day. We chose the floor of 8 using validation data only. So far v2 has only been run on the test bench (Section~\ref{sec:h2h}); it is not in the node firmware yet.
+
+\subsection{Gateway analytics}
+\textbf{Building mass balance and floor localisation.} Following \pAli{}, the gateway in the hardware build compares tank outflow against the sum of all 20 flats' volumes in each 15-minute summary block $i$ (ignoring blocks under 5~L). Once every node's summary for block $i$ arrives, unaccounted water above 10\% of tank outflow for two consecutive blocks (30 minutes) raises \texttt{PIPE\_LEAK}, or \texttt{PIPE\_LEAK\_PAST} when delayed summaries reveal an earlier leak. Two normal blocks in a row clear the alert. Because the hardware build uses no extra meters on the vertical pipe, it locates the leaking floor from the flats' 15-minute mean pressures. It compares each floor's pressure drop below its clean EWMA baseline with the floor above it, and picks the deepest floor whose downward headloss step is at least 0.022~m (or marks it \texttt{unlocalised} if every floor drops less than 0.05~m). All dataset results in Table~\ref{tab:leak} use this detector. In the simulation build, four flats also read simulated down-pipe meters to test a per-floor loss check ($>30$~L in 15~min, or $>20$~L at 02:00--04:00). \textbf{Supply events} (\texttt{SUPPLY\_EVENT}, \texttt{LEAK\_TANK\_DRAIN}, \texttt{SUPPLY\_UNCERTAIN}) are worked out from the tank's low-level flags, inflow and outflow. If a node is silent for 45 minutes (three summary blocks) the gateway raises \texttt{NODE\_SILENT} and emits \texttt{BALANCE\_PAUSED}, waiting for the missing summaries rather than guessing that flat's use. Open problems are ranked for maintenance with a score that takes into account the type of hazard, how many flats are affected, how big the problem is and how long it has lasted.
+
+\subsection{Communication protocol}
+\label{sec:comms}
+All radios are configured for one channel at 433.175~MHz with 10~dBm output, which is the limit for India's licence-free 433.05--434.79~MHz band~\cite{gsr347} (10\% hourly duty-cycle cap; the software keeps the last 2\% for urgent alerts). We use SF7, 125~kHz bandwidth and coding rate 4/5, and calculate airtime with the Semtech formula~\cite{semtech}.
+\begin{itemize}
+\item \textbf{Binary packets.} A 15-minute tank summary takes 47~bytes in total on the air, including the 10-byte header and 16-byte authentication tag (a flat summary takes 42~bytes with minimum pressure, or 52~bytes when mean pressure is included). Our first JSON format needed 75 bytes, so the tank summary airtime at SF7 went down from 133~ms to 92~ms (Fig.~\ref{fig:airtime}). Packet bodies are encrypted and authenticated with AES-SIV~\cite{rfc5297}, using a per-node key derived from a 16-byte shared secret with HKDF-SHA256. The header (type, node, counter, time) stays readable as associated data so tampering is rejected, and repeated counters are dropped as duplicates or replays. We picked SIV over counter mode because it needs no nonce and stays safe even if a node's counter restarts after an SD wipe.
+\item \textbf{Medium access.} Summaries are sent in time slots. In the hardware build, node $k$ of $N$ transmits at $k\cdot 60/N + 0.2$~s into the minute (2.86~s slots for $N=21$). In the simulation build, a 22nd slot is kept for the gateway ($k\cdot 60/22 + 0.2$~s, 2.73~s slots) and acknowledgements go 1.5~s into the sender's own slot, because a single SX1278 cannot listen while transmitting. Alerts cannot wait for a slot, so they use listen-before-talk (LoRa CAD), checking the channel up to 5 times with a random 0.1--1.0~s back-off.
+\item \textbf{Beacon and outage handling.} The gateway broadcasts a signed 14-byte beacon (4-byte HMAC-SHA256 tag) carrying its clock and boot counter. In the hardware build, where \texttt{radio\_poll()} runs continuously, the beacon goes every 5~s; a node that hears no beacon, acknowledgement or command for 15~s treats the gateway as away and slows retries from 1--8~s to 30~s for alerts and 300~s (5~min) for summaries. In the simulation build, the beacon goes once a minute, the away timeout is 2~minutes, and outage retries slow to 5 and 15~minutes. Meanwhile messages wait in an atomic, timestamped SD outbox inspired by \pMariadhason{}. On the first beacon after silence, nodes flush stored messages in turns at $0.15k$~s, with all nodes' alerts sent before routine summaries (delayed by 3.5~s).
+\item \textbf{Commands.} The gateway sends signed \texttt{CMD} packets to nodes for cross-node events (\texttt{PIPE\_LEAK}, \texttt{PIPE\_LEAK\_CAUSE}, \texttt{SUPPLY\_*}) and operator valve or LED orders (plus tank-valve warnings in the live simulation). Each node acts once per command number, persists it to SD and replies with \texttt{GOT}. Unconfirmed commands are retried (every 1--8~s while heard and 30~s if silent in the hardware build; every 2~minutes in the simulation build) and survive restarts.
+\end{itemize}
+
+\begin{figure}[!t]
+\centering
+\includegraphics[width=\columnwidth]{fig_airtime}
+\caption{LoRa time on air per packet. The 47-byte encrypted binary summary used by Aqua Edge is shorter on air than both the abandoned 75-byte JSON format and the 51-byte leak packet of \cite{alghamdi2022}. ns-3 places every node of Building B on SF7.}
+\label{fig:airtime}
+\end{figure}
+
+\section{Implementation and Experimental Setup}
+\label{sec:setup}
+\textbf{Hardware status and tools.} We did not run any tests on physical hardware. Our Raspberry Pi 3B developed a GPIO fault that we could not resolve, so no pin-connected hardware could be verified (Pi SX1278 radio, LEDs, buzzer, valve relay or ESP8266 USB modem), and physical sensor drivers were not written. Every evaluation below ran the unmodified Python 3.12 node and gateway code through simulated or localhost UDP hardware layers on a Linux laptop (Intel i9-13900H, 31~GB RAM). The nodes and gateway use only the Python standard library and \texttt{cryptography}. For simulation, training and the dashboard, we used EPANET~2.2~\cite{epanet} via WNTR~1.5~\cite{klise2017wntr}, ns-3.48 (\texttt{lorawan} v0.3.7)~\cite{magrin2017} in Docker, \texttt{numpy}, \texttt{scikit-learn}, FastAPI and SQLite.
+
+\textbf{(A) Controlled trials on the real code.} We ran the hardware build's node and gateway programs on a simulated clock over a lossless in-memory link, with valves disabled so post-onset readings stayed observable. We injected events with known onset times into synthetic series across 29 scenario-noise combinations with 30 trials each, giving 870 trials in total. These cover four water-quality fault types and normal water at steady and replay noise (plus high temperature), three leak rules and normal flats, three usage anomalies and normal flats, and five boundary cases inside or across rule thresholds. Separately, we ran a four-node setup (\texttt{B-TANK}, \texttt{B-101}, \texttt{B-203}, \texttt{B-301}, gateway and dashboard) as separate processes over localhost UDP at 0.4~s per data minute. After priming Day~1, we replayed Day~2 while cutting the node-to-gateway UDP link for 300.5~s and stopping the dashboard server for 300~s.
+
+\textbf{(B) 21-node live co-simulation.} Building B (five concrete floors of $18\times 18$~m, 20 flats, rooftop tank and external gateway) is stepped one minute at a time in WNTR so leaks, contamination and radio cuts can be injected mid-run. Each flat draws bursty water (taps, showers, flushes) with true zero flow between uses, scaled to 0.7--1.4 times 540~L/day and shifted by up to an hour. The 48-hour end-to-end radio evaluation ran on the simulation build. Its Python radio model and ns-3 replay share one 433.175~MHz channel at 10~dBm with no capture effect and half-duplex gateway deafness. In ns-3, 433~MHz is modelled by subtracting 6.0~dB of free-space loss from the 868~MHz reference while keeping 868~MHz concrete wall losses. The standard 48-hour scenario includes a 3.5-hour radio cut, a small flat leak, a runoff event, a mid-run medium flat leak, a down-pipe burst and chemical contamination.
+
+\textbf{(C) Datasets and cloud baseline.} We tested the hardware build's leak and localisation rules on SWI-FEED NET\_6 (4,419 junctions)~\cite{pagano2024}, a 47-run Building~B campaign (27 flat leaks, 20 down-pipe bursts), two 7-day normal runs (240 post-learning flat-days), and 5 Cache County homes with 4~s metering~\cite{cachecounty}. Water-quality models were tested on held-out Kenya data~\cite{kenya2026}, GECCO 2019 utility data (216,294 readings, 28 labelled events)~\cite{gecco2019} and CSU ROSS river data (44,133 readings). For the cloud baseline, we built a version in which the nodes stream every 1-minute reading and the gateway runs the same node and gateway detectors. This comparison was an offline replay, not part of the live co-simulation: both versions replayed the same recorded day for all 21 nodes, taken from an older data set (\texttt{sensors.csv}) made before the bursty-demand fix.
+
+\begin{table}[!t]
+\centering
+\caption{Main experimental parameters.}
+\label{tab:params}
+\footnotesize
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{2.6cm}>{\raggedright\arraybackslash}p{5.7cm}@{}}
+\toprule
+Parameter & Value \\
+\midrule
+Building & 5 floors $\times$ 4 flats, $18\times 18$~m concrete floors, rooftop tank, one down pipe \\
+Nodes and topology & 20 flat nodes + 1 tank node, star to 1 gateway \\
+Data step and learning & 1-minute readings; first 24~h learn each flat's hourly normal \\
+Uplink traffic & 15-minute summary (96 per day) plus alerts \\
+Radio & 433.175~MHz, 10~dBm, SF7, 125~kHz, CR 4/5, 10\% hourly duty cap \\
+Packet sizes & 47~B tank summary (incl. 16~B tag), 14~B beacon \\
+Time slots & 2.86~s (hardware, $N{=}21$); 2.73~s (simulation, 22 slots) \\
+Beacon & every 5~s (hardware), every 60~s (simulation) \\
+Controlled trials & 29 scenario-noise combinations $\times$ 30 trials \\
+Live co-simulation & 48~h, 3.5~h radio cut, 6 planted events \\
+Head-to-head bench & 72~h series, 20 test seeds (400 events per type), five 14-day clean runs \\
+Tools & EPANET 2.2 / WNTR 1.5, ns-3.48 (\texttt{lorawan} 0.3.7), Python 3.12 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Table~\ref{tab:params} lists the main parameters.
+
+\textbf{Evaluation metrics.} Detection quality is measured at the event or trial level by precision $\mathrm{P}=\mathrm{TP}/(\mathrm{TP}+\mathrm{FP})$, recall $\mathrm{R}=\mathrm{TP}/(\mathrm{TP}+\mathrm{FN})$ and $\mathrm{F1}=2\mathrm{PR}/(\mathrm{P}+\mathrm{R})$. A trial counts as detected if the expected alert starts within $[t_{\text{onset}},\, t_{\text{end}}+W]$, where $W=15$~min in controlled trials and $W=60$~min in the head-to-head benchmark. Alerts on clean series or before onset count as false positives, reported as false alarms per clean flat-day, and detection delay is $t_{\text{alert}}-t_{\text{onset}}$ in data minutes. Communication is measured by uplink attempt success while the radio is up, end-to-end message delivery ratio (including SD-buffered backlog), post-outage catch-up delay, and hourly transmit duty cycle $\sum t_{\text{air}}/3600$. Resource cost is measured on the laptop by per-reading CPU time and resident or proportional memory; radio energy was not measured because nodes are mains-powered and physical radios were not run.
+
+\section{Results and Discussion}
+\label{sec:results}
+
+\subsection{Detection accuracy}
+Fig.~\ref{fig:f1} sums up the 870 controlled trials on the main scenarios. All 90 leaks were caught without any false positives on those scenarios, so every leak rule scored 1.00 for precision, recall and F1. In the five separate boundary scenarios (30 trials each), three sub-threshold cases raised no leak alerts: 20-minute night flow, 150-minute continuous flow and pressure drop without high flow. High flow without pressure drop raised \texttt{SUDDEN\_CONSUMPTION\_CHANGE}. Thirty trials of legitimate continuous draw lasting past 3 hours all triggered \texttt{LEAK\_CONTINUOUS\_FLOW}, which lowers continuous-flow precision to 0.50 if included. The limit check caught all 180 events that broke a limit at both steady and replay noise, and stayed quiet in the 60 normal trials (high temperature alone raised no limit alert in the hardware build). The classifier labelled every runoff and chemical event correctly, and also every one of the 5,160 readings inside those events. For all 540 detected events the gateway named the right node. Across 840 node-days of normal flats running beside the injected ones, there were 0 leak alerts and 26 consumption alerts (24 unusual night use, 2 sudden change). All 90 usage anomalies were detected, but the usage rules also raised 37 false positives (precision 0.71, and 0.48 for the sudden-spike scenario). Of the 32 sudden-spike false positives, 30 are a single repeat alert 4--5 hours after the spike ends, left over from the 6-hour rolling window.
+
+\begin{figure*}[!t]
+\centering
+\includegraphics[width=\textwidth]{fig_detection_f1}
+\caption{Precision, recall and F1 per detector over 870 controlled trials (30 per scenario, main scenario set) on the real node and gateway code.}
+\label{fig:f1}
+\end{figure*}
+
+Table~\ref{tab:leak} shows the leak results on the datasets. The flow-with-pressure rule catches medium and large flat leaks in 9--10~minutes, and the continuous-flow rule catches small (0.05~L/s) leaks in 169--180 minutes. All 20 down-pipe bursts raised \texttt{PIPE\_LEAK} within 30 minutes (two 15-minute blocks), and pressure-drop localisation ranked the leaking floor first in all 10 large bursts. On SWI-FEED, once our WNTR run matched the published hydraulics to within $1.5\times 10^{-6}$~m, the pressure rule found all 12 injected leaks in 9 minutes with no false alarm. Across 240 normal flat-days there were 0 false flat-leak, \texttt{PIPE\_LEAK} or \texttt{ABNORMAL\_CONSUMPTION} alarms (false \texttt{SUPPLY\_EVENT}s on those runs are noted in Section~\ref{sec:limits}).
+
+\begin{table}[t]
+\centering
+\caption{Leak detection on datasets (event level).}
+\label{tab:leak}
+\footnotesize
+\setlength{\tabcolsep}{2.5pt}
+\begin{tabular}{@{}lcccc@{}}
+\toprule
+Suite & TP/events & FP & F1 & Median delay \\
+\midrule
+Building B flat leaks (27 runs) & 27/27 & 0 & 1.00 & 9--179 min \\
+Building B down pipe (20 runs) & 20/20 & 0 & 1.00 & 30 min \\
+35-run benchmark, leak signals & 30/30 & 0 & 1.00 & 10--180 min \\
+SWI-FEED NET\_6, pressure rule & 12/12 & 0 & 1.00 & 9 min \\
+Cache County, injected leaks & 4/4 & 0 & 1.00 & 179 min \\
+Normal operation (240 flat-days) & n/a & 0 & n/a & n/a \\
+\midrule
+Floor localisation, large burst & \multicolumn{4}{c}{Top-1 10/10, Top-2 10/10} \\
+Floor localisation, medium & \multicolumn{4}{c}{Top-2 7/10 (8/10 flagged unlocalised)} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table*}[!t]
+\centering
+\caption{Quantitative comparison with the reference systems. Published figures are as reported by their authors.}
+\label{tab:quant}
+\footnotesize
+\begin{tabular}{@{}p{3.0cm}p{5.6cm}p{6.6cm}@{}}
+\toprule
+Aspect & Reference system & Aqua Edge \\
+\midrule
+On-device quality model & Sharma~\cite{sharma2026}: 99.28\% 5-fold accuracy, 14.5~KB, $\sim$1~ms (ESP32), 4-20-10-3 MLP & 98.39\% 5-fold accuracy (int8), 324~B (46$\times$ smaller), 37~$\mu$s (host), 4-16-8-3 MLP; 0\% FPR on held-out tap water and IS-compliant GECCO \\
+Quality decision & Sharma~\cite{sharma2026}: classifier decides safety & Deterministic IS~10500 check decides; classifier only attributes cause (100\% recall on 360 limit events) \\
+Leak rule & Alghamdi~\cite{alghamdi2022}: pressure below 2.7~kPa, no accuracy reported & Flow plus pressure: 0 false alarms in 35 runs where pressure alone gave 748 \\
+Leak latency & Ali~\cite{ali2022}: within 3~s sampling, only while online & 9~min (medium), 30~min (down pipe), with or without a link \\
+Usage anomalies & Babazadeh~\cite{babazadeh2019}: Lempel--Ziv compression rate, re-implemented: precision 0.26, 2.34 false alarms per flat-day & Same building and events: precision 0.96, 0.036 false alarms per flat-day (65$\times$ fewer), 99\% of problems named (Section~\ref{sec:h2h}) \\
+Delivery ratio & Alghamdi~\cite{alghamdi2022}: 100\% (1~km$^2$) to 88\% (25~km$^2$); Mariadhason~\cite{mariadhason2026}: 99.8\% & 100\% while up, 0 messages lost across a 3.5~h cut (21 nodes) \\
+Uplink traffic & Ali~\cite{ali2022}: 28,800 msg/node/day (Wi-Fi); Alghamdi~\cite{alghamdi2022}: 48--288 & 97 msg/node/day (96 summaries plus alerts) \\
+Co-simulation & Pagano~\cite{pagano2024}: EPANET/WNTR + ns-3 at city scale & WNTR + LoRa model + ns-3 replay at building scale; NET\_6 reproduced within $1.5\times 10^{-6}$~m \\
+\bottomrule
+\end{tabular}
+\end{table*}
+\begin{figure*}[!t]
+\centering
+\includegraphics[width=0.88\textwidth]{fig_quality_vs_sharma}
+\caption{Water-quality classifier against \cite{sharma2026}: cross-validated accuracy (left), parameter storage on a log scale (centre) and error rates on external data (right).}
+\label{fig:sharma}
+\end{figure*}
+\begin{figure*}[!t]
+\centering
+\includegraphics[width=\textwidth]{fig_methods_heatmap}
+\caption{Head-to-head on the same 20-flat building: share of the 400 injected problems of each type that raised an alert from each method (darker is better). ``Named'' is the share in which the alert also named the right problem, shown for methods that name problems. Left: problem forms that the trained methods saw in training. Right: new forms that no method was trained or tuned on. Teal labels: Aqua Edge; coral: the same rules run in the cloud with a 3.5~h Internet outage starting 30~min before onset; sand: re-implemented reference papers; navy: standard detectors.}
+\label{fig:consumption}
+\end{figure*}
+\begin{table*}[!t]
+\centering
+\caption{Head-to-head comparison of usage-anomaly methods on the same building (20 test seeds $\times$ 20 flats; 400 events per problem type per test; 800 clean test flat-days and 1,300 flat-days from five 14-day clean runs). ``--'': the method does not name the problem. For Cloud baseline, the clean false-alarm rate equals Aqua Edge (0.036) because clean runs have no outage.}
+\label{tab:h2h}
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}lllccccll@{}}
+\toprule
+Method & Idea taken from & Runs where, data & Precision & \shortstack{F1\\main} & \shortstack{F1\\shifted} & \shortstack{Named right\\main / shifted} & \shortstack{False alarms\\per flat-day} & Model \\
+\midrule
+\textbf{Aqua Edge v2} & ours, + switch-rate rule & node, 1~min & \textbf{0.96} & \textbf{0.98} & \textbf{0.98} & 0.99 / 0.99 & \textbf{0.036} & rules \\
+Aqua Edge & ours, hardware build & node, 1~min & \textbf{0.96} & \textbf{0.98} & 0.92 & 0.79 / 0.79 & \textbf{0.036} & rules \\
+Cloud baseline & same rules at a server & cloud, outage at onset & 0.94 & 0.74 & 0.78 & 0.40 / 0.60 & 0.036 & rules \\
+MLP 13-20-10-6 & Sharma~\cite{sharma2026} & node, 1~min & 0.91 & 0.95 & 0.92 & 1.00 / 0.91 & 0.101 & 556~B (int8) \\
+Fixed limit & Alghamdi~\cite{alghamdi2022} & server, 30~min & 0.95 & 0.83 & 0.77 & -- & 0.054 & rule \\
+LZ78 complexity & Babazadeh~\cite{babazadeh2019} & node, 1~min & 0.26 & 0.41 & 0.41 & 0.20 / 0.20 & 2.344 & rule \\
+Random forest & Pagano~\cite{pagano2024} & edge/server, 5~min & 0.93 & 0.96 & 0.94 & 0.99 / 0.87 & 0.338 & 1.5~MB \\
+Mass balance 10\% & Ali~\cite{ali2022} & cloud, 1~min & n/a & 0.00 & 0.00 & -- & 0.000 & rule \\
+Isolation forest & Liu et al.~\cite{liu2008} & cloud, 5~min & 0.94 & 0.86 & 0.86 & -- & 0.068 & 165~kB \\
+Autoencoder & temporal model, on flow & cloud, 5~min & 0.83 & 0.71 & 0.81 & -- & 0.192 & 774 weights \\
+EWMA chart & Roberts~\cite{roberts1959} & server, 5~min & 0.93 & 0.78 & 0.72 & -- & 0.050 & rule \\
+CUSUM & Page~\cite{page1954} & server, 5~min & 0.93 & 0.69 & 0.66 & -- & 0.107 & rule \\
+Minimum night flow & utility practice & server, daily & 0.52 & 0.17 & 0.18 & -- & 0.097 & rule \\
+\bottomrule
+\end{tabular}
+\end{table*}
+\begin{figure}[!t]
+\centering
+\includegraphics[width=\columnwidth]{fig_methods_tradeoff}
+\caption{False alarms over long clean runs against F1 on unseen problem forms. The shaded corner (few false alarms, high F1) holds only Aqua Edge v2.}
+\label{fig:tradeoff}
+\end{figure}
+\begin{figure}[!t]
+\centering
+\includegraphics[width=\columnwidth]{fig_methods_latency}
+\caption{Median time from onset to the first alert, shown where a method caught at least half of the problems of that type. Zero flow is slow for Aqua Edge by design: it waits 24 hours so that a night's sleep or a working day is never reported.}
+\label{fig:latency_methods}
+\end{figure}
+\begin{figure*}[!t]
+\centering
+\includegraphics[width=\textwidth]{fig_edge_cloud}
+\caption{Edge versus cloud on the same replayed 21-node day (offline replay of recorded data, not the live co-simulation) with identical detection code (airtime and channel busy estimated analytically from packet sizes). The cloud design needs 16$\times$ more node data and 5$\times$ more channel time.}
+\label{fig:cloud}
+\end{figure*}
+\begin{figure*}[!t]
+\centering
+\includegraphics[width=\textwidth]{fig_outage}
+\caption{Analytical comparison during uplink outages. Left: mean time to protective action (log scale). Right: contaminated water supplied before the tank valve closes.}
+\label{fig:outage}
+\end{figure*}
+
+\subsection{Detection latency}
+Fig.~\ref{fig:latency} shows how the delays are spread. Water-quality events take 2--4~minutes to confirm, which comes from the 3-reading average plus 3 readings of confirmation. The order of the leak delays follows from how the rules are built. For a large leak we accept a 10-minute wait to be sure, while a 0.05~L/s drip has to be watched for three hours before it looks different from normal use. In the 21-node live run, the tank valve closed 2~minutes after the runoff event, and again 2 minutes after the chemical event.
+
+\begin{figure}[!t]
+\centering
+\includegraphics[width=\columnwidth]{fig_latency}
+\caption{Detection delay per trial (dots) and median (bar). Water-quality events (light) are confirmed within 4 minutes; all leak rules except the 3-hour drip rule respond within 30 minutes.}
+\label{fig:latency}
+\end{figure}
+
+\subsection{Communication and outages}
+In the 48-hour, 21-node standard scenario on the single-channel half-duplex radio model, 100.0\% of uplink attempts got through whenever the radio was up (Fig.~\ref{fig:pdr}). Out of about 4,000 packets there were no collisions, nothing was lost because of the gateway's half-duplex limit, and no message was lost at all. Every node reaches the gateway on SF7. The weakest link (B-404) arrives at $-95.1$~dBm in the 433~MHz / 10~dBm ns-3 table ($-97.1$~dBm in an earlier 865~MHz / 14~dBm run), leaving more than 26~dB of margin above SF7 sensitivity. The ns-3 replay agreed with the Python radio model for every node (a difference of 0.0 percentage points, against a 5-point pass mark). Stored alerts were delivered within 2~minutes of the 3.5-hour cut ending once staged beacon flushing was enabled (4~minutes in an earlier run before staged flushing). All six planted events were detected, and no node without an event raised an alert. The gateway, which is the busiest radio, was on air for 0.11\% of its busiest hour, well under the 10\% limit.
+
+In the four-node deployment of the hardware build with separate processes over UDP, a 300.5~s link outage (covering 750--751 accelerated readings per node) left 52--53 messages waiting on each node. All 396 run messages were accepted once each, and the backlog drained within 11.6--14.5~s of reconnection. Detections and valve actions during the outage matched the no-outage baseline run, including the replay false alarms on old \texttt{sensors.csv} noted in Section~\ref{sec:limits}. When we stopped the dashboard for 300~s, the gateway held on to all six outage snapshots (peak outbox 7) and stored them 18.7~s after the dashboard was healthy again, with nothing missing or repeated.
+
+\begin{figure}[!t]
+\centering
+\includegraphics[width=\columnwidth]{fig_pdr}
+\caption{Delivered messages compared with published LoRa water-monitoring systems. Aqua Edge figures are from the 48-hour, 21-node scenario; the second bar counts messages stored during the 3.5-hour radio cut and delivered after it.}
+\label{fig:pdr}
+\end{figure}
+
+\subsection{Resource footprint}
+On our development laptop, processing one reading takes a median of 0.11~ms on the tank node (95th percentile 0.17~ms) and 0.007~ms on a flat node. A full node step, including writing to the SD card and sending, takes a median of 0.05--0.15~ms and at most 1.02~ms. Each node process uses about 25~MB of resident memory (12.4--12.5~MB proportional), the gateway uses 45~MB, and each node uses 0.09--0.15\% of one laptop CPU core. A Raspberry Pi 3B will be slower, and we cannot say by how much without running on the board, but since readings arrive once a minute there is wide timing headroom.
+
+\subsection{Comparison with the reference systems}
+\label{sec:compare}
+Table~\ref{tab:quant} collects the numerical comparisons. The published systems use different metrics and different data, so in each row we tried to compare like with like, and we state the setting.
+
+\textbf{Water quality.} Fig.~\ref{fig:sharma} puts our classifier next to that of \pSharma{}. Our accuracy is less than one percentage point lower, but our model is 46 times smaller and does not need a TensorFlow runtime. The two accuracies are not measured on the same data, since our labels come from synthetic mixtures. To make up for that, we also tested our model on three outside sources. It gave no false alarms on 6,048 tap-water readings it had not seen, none on 40,695 GECCO readings that meet IS~10500, and 2.18\% on CSU ROSS river water. The bigger difference is in the design: in Aqua Edge, the decision on whether water is safe is made by the regulatory check, not by the network (Section~\ref{sec:lessons}).
+
+\textbf{Consumption.} The usage detectors are compared directly in Section~\ref{sec:h2h}.
+
+\subsection{Head-to-head on one building}
+\label{sec:h2h}
+Since the reference papers report results on different data, their numbers cannot be put side by side with ours. To get a direct comparison, we rebuilt the detection method from each paper and ran all of them on the same building, with the same water use and the same injected problems (Table~\ref{tab:h2h}, Fig.~\ref{fig:consumption}). Here \emph{Aqua Edge} is the usage detector of the hardware build. This test is separate from the live co-simulation: each series is a complete EPANET run computed in advance, and every method reads it offline.
+
+\textbf{Test bench.} We simulated Building B (rooftop tank, gravity down pipe, five floors, 20 flats) in EPANET with 1-minute steps. Each flat gets its own bursty routine from a random seed. Every series is 72 hours long. The first day is the only data any method gets to learn a flat's normal use from, and one problem is injected on the second day. We used the same five problem types as the team's earlier evaluation: high use, night use, 24 hours of zero flow, a sudden change in daily use, and irregular switching. Their start time, length and size are drawn at random around the team's values. The seeds are split into three groups: 5 for training the supervised models, 3 for setting every alarm level, and 20 for the test scores, which gives 400 events of each type. We also made a second, \emph{shifted} test with versions of the problems that no method was trained or tuned on: a garden hose left running in the evening, a gentler night use lasting about an hour, a shut-off of 30--40 hours, guests staying for most of the day, and erratic switching every 2 minutes between different flow levels. False alarms are counted on the 800 normal test flat-days and on five 14-day normal runs (1,300 flat-days). An alert is counted as a detection if it starts between the onset and 60 minutes after the event ends.
+
+\textbf{Same tuning for everyone.} For every method that has an adjustable alarm level, we picked the most sensitive level that gave at most 0.1 false alarms per flat-day on the validation days. The two classifiers raise an alarm when their probability for ``normal'' drops below a level, and that level was chosen the same way. We did not re-tune Aqua Edge: its thresholds are the fixed values from the hardware build. The only value set on validation data was the switch floor for v2.
+
+\textbf{Methods.} We applied each reference method to the flat meter data as closely as its paper allowed. For \pSharma{} we kept their network shape with two hidden layers (20 and 10 units) and trained it on 13 flow features, computed only from past data, to name the problem. For \pAlghamdi{} we used one fixed limit on the half-hourly meter reading, the same for every flat. For \pBabazadeh{} we used the team's LZ78 complexity-rate version. For \pPagano{}, whose meters report roughly every 5 minutes and whose readings are classified by machine-learning models, we trained a random forest with 60 trees on the same features computed from 5-minute data. For \pAli{} we compared the water going into each floor with the water coming out and raised an alarm above a 10\% difference. On top of these we added five common detectors: an isolation forest~\cite{liu2008}, an autoencoder on the last two hours of flow, an EWMA chart~\cite{roberts1959}, two-sided CUSUM~\cite{page1954}, and the minimum-night-flow check that water utilities use. For the cloud baseline, Aqua Edge's own rules run on a server, and the Internet goes down for 3.5 hours starting 30 minutes before each problem begins. Any alert raised while the link is down only arrives once it comes back.
+
+\textbf{Results.} Aqua Edge v2 had the highest precision (0.96) and the best F1 on both tests (0.98), placing it alone in the low-false-alarm, high-F1 corner of Fig.~\ref{fig:tradeoff}. It also had the fewest false alarms over two weeks: 0.036 per flat-day, or 47 in 1,300 flat-days, all from the night-use rule reacting to an occasional night-time flush. In 99\% of events it named the correct problem. Adding the switch-rate rule raised irregular-use recall on the shifted test from 0.43 to 1.00, without adding a single false alarm. We discuss the other methods below.
+
+\emph{Learned models do well on what they were trained on.} The MLP based on \cite{sharma2026} and the forest based on \cite{pagano2024} were as good as Aqua Edge on the main test, and they alerted sooner (a median of 13 minutes against our 33 for high use, Fig.~\ref{fig:latency_methods}). The shifted test was a different story. The MLP caught only 65\% of the garden-hose events and named 55\% of them correctly. The forest named only 58\%, and called most of the rest irregular use. The forest also had 3.7 times more false alarms over two weeks (0.338 per flat-day) than on its 3-day validation days, because small drifts in each flat's routine added up over time. Our rules were not trained on examples, so they do not have this problem, and they do not need labelled examples of faults, which a real building would rarely have.
+
+\emph{Unsupervised detectors do not say what is wrong.} Of the general-purpose methods the isolation forest did best, with precision 0.94 and every high-use, night-use and sudden event caught. However, it missed every zero-flow event, and so did the autoencoder, EWMA and CUSUM. To these methods a meter showing nothing looks just like a quiet night. None of them names the problem either, so a resident would not know whether a tap was left on or the meter is stuck.
+
+\emph{Coarse readings miss short events.} Alghamdi's fixed limit on 30-minute readings caught all the high-use events, but only 69\% of night-use events. Those last only 20 to 35 minutes, so averaging over half an hour hides them. Minimum night flow is checked once a day, so it only catches night use, and only after the night is over. Mass balance based on \cite{ali2022} raised nothing, which is actually correct: a usage problem is real water used at a meter, so the water going in still equals the water coming out. A system that only looks for leaks cannot see this kind of problem at all.
+
+\emph{The cloud misses short problems during outages.} With the same rules running on a server, only 2\% of high-use events and none of the night-use events were caught in time. The alert reached the server about 180 minutes after the problem started, when it was already over. Problems lasting longer than the outage, such as zero flow and sudden changes, were still caught, just late.
+
+The compression method based on \cite{babazadeh2019} did catch irregular switching, but it raised 2.34 false alarms per flat-day, 65 times as many as Aqua Edge. The reason is that normal household water use is already very bursty and irregular.
+
+\textbf{Traffic.} Since decisions are made locally, an Aqua Edge node sends 97 messages a day. That is 300 times fewer than the 3~s Wi-Fi stream of \pAli{}, and about the same as the normal mode of \pAlghamdi{}, which only sends readings and does no detection on the node (Fig.~\ref{fig:messages}).
+
+\begin{figure}[!t]
+\centering
+\includegraphics[width=\columnwidth]{fig_messages}
+\caption{Uplink messages per node per day. Aqua Edge sends summaries every 15 minutes and alerts when needed.}
+\label{fig:messages}
+\end{figure}
+
+\begin{table*}[!t]
+\centering
+\caption{Approaches that were abandoned or replaced, with the evidence that led to the change.}
+\label{tab:iter}
+\footnotesize
+\begin{tabular}{@{}p{3.3cm}p{5.0cm}p{4.4cm}p{3.4cm}@{}}
+\toprule
+Tried first & Why it failed & Replacement & Effect \\
+\midrule
+Pressure-only leak rule (as in \cite{alghamdi2022}) & Pressure falls along the whole shared pipe, so neighbours were blamed and small leaks missed & Flow plus pressure drop, both for 10~min & 748 $\rightarrow$ 0 false alarms; still 9--10~min on medium leaks \\
+8-hour continuous-flow limit & Small leaks took 480~min to report & 3-hour limit, checked on real Cache County homes & 480 $\rightarrow$ 179~min \\
+Classifier trained on non-overlapping mixtures & Learned a shortcut (turbidity $>$ 5~NTU means runoff): 37.4\% of chemical samples in the overlap region called runoff & Overlapping regimes (acidic, neutral, alkaline chemicals; 2.5--300~NTU runoff), leakage-free folds & 99.4\% accuracy in the overlap zone \\
+Classifier as the safety decision & Agreed with IS~10500 on only 45\% of GECCO readings (misses just above pH 8.5) & Deterministic limit check first, classifier for cause only & 100\% recall on 360 limit events \\
+Static int8 autoencoder for in-range anomalies & Seasonal drift on GECCO raised false-positive rates of 37--96\% & Temporal autoencoder with causal EWMA features & GECCO F1 0.604, 0.23 false alerts/day \\
+Temporal autoencoder driving the valve & Building sensor noise was 51$\times$ its training variation: it fired in every normal trial and shut the tank at 00:17 & Removed from valve control in the simulation build (the hardware build still needs per-site calibration) & 0 false quality closures in the live run \\
+Random transmission of summaries & 489 collisions, 89.3\% success & Time slots plus listen-before-talk & 0 collisions, 100\% \\
+Gateway replies at a random second & 31 uplinks and 26 replies lost to half-duplex & Replies inside the sender's slot & 0 lost \\
+Re-sending every 2~min during outages & About 13,000 wasted attempts in a 3.5~h cut & Beacon presence check, outage back-off, staged flush & Catch-up 2~min after the cut \\
+JSON packets, 75~B & 133~ms on air per summary & Binary AES-SIV packets & 47~B total, 92~ms \\
+Sudden-change rule on a 24~h mean & Morning peaks gave false alarms (precision 0.69) & Same-time-of-day 6~h baseline & Precision 1.00 \\
+Supply event from flat pressure flags & Missed both WNTR supply cuts & Tank level and inflow & 2/2 detected \\
+Smooth shared demand curve & Water never stopped, so 19 of 21 valves closed falsely in a replay & Bursty per-flat demand with real zero flow & 0 false alarms on 240 flat-days \\
+Webots 3D simulator & Water fixed in advance, no LoRa timing & EPANET live model + radio model + ns-3 & Leaks injectable mid-run \\
+\bottomrule
+\end{tabular}
+\end{table*}
+\begin{figure*}[!t]
+\centering
+\includegraphics[width=\textwidth]{fig_iterations}
+\caption{Measured effect of the main design changes (before in coral, after in teal).}
+\label{fig:iter}
+\end{figure*}
+\begin{figure*}[!t]
+\centering
+\includegraphics[width=\textwidth]{fig_temporal}
+\caption{Temporal anomaly detection on GECCO 2019 (75 test days, 28 events). Left: precision against recall for the int8 temporal autoencoder at several thresholds and for classical baselines. Right: events caught.}
+\label{fig:temporal}
+\end{figure*}
+
+\subsection{Edge versus the cloud baseline}
+When no packets were lost, the cloud version gave the exact same 50 node alerts and flags, 48 gateway decisions and 21 valve moves as Aqua Edge on the 21-node replay of \texttt{sensors.csv}. That parity check shows both runners execute the same detection logic. Because \texttt{sensors.csv} predates the bursty-demand fix and has high turbidity noise, those 21 valve moves are false closures in both systems (Table~\ref{tab:iter}). Where edge and cloud differ is in the radio traffic needed to reach those decisions, estimated analytically from packet sizes without simulating collisions or loss (Fig.~\ref{fig:cloud}). The nodes sent 1,368~kB instead of 83~kB, and the shared channel was busy 6.6\% of the time instead of 1.3\%. Each flat spent 5.6~s per hour on air instead of 0.34~s, and the gateway spent 118~s instead of 39~s. With 22 radios in one building, both fit under the duty limit, but the edge design leaves far more headroom for higher spreading factors or neighbouring buildings on the same channel.
+
+The bigger difference shows up during outages. When a cloud-based node cannot reach its server it does nothing: no valve closes and no alarm sounds. To put a number on this we modelled a hazard that starts at a random time (uniformly distributed) during an uplink outage of length $D$, with a detector delay of $d$. Aqua Edge acts after $d$, whatever $D$ is. The cloud version acts after $\mathbb{E}[\max(d, D-u)]$ with $u\sim U(0,D)$, which grows roughly as $D/2$. Fig.~\ref{fig:outage} plots this, along with how much contaminated water is supplied before the tank valve shuts, using the building's average draw of 7.5~L/min. For the 3.5-hour cut in our tests, the cloud version would let about 790~L of contaminated water through on average, compared with 15~L for Aqua Edge.
+
+\subsection{What did not work: design iterations}
+\label{sec:lessons}
+Most of the final design came from things that did not work the first time. Table~\ref{tab:iter} lists the main changes and Fig.~\ref{fig:iter} shows the measured effect of each one.
+
+Two of these changes taught us something that goes beyond this project. The first is that a model can score well in cross-validation and still be learning the labelling rule instead of the physics. Our first classifier had good accuracy but failed completely in the region where runoff and chemical readings overlap. The second is that a better anomaly model does not automatically make a better part of the system. On real utility data the temporal autoencoder beat fixed limits, EWMA residuals and CUSUM (Fig.~\ref{fig:temporal}), catching 21--24 of the 28 GECCO events where fixed limits caught only one. On our building data, though, sensor turbidity noise was 51 times its training variation, so it fired early on Day~2 (00:17) and shut the tank valve in the hardware build's replay. Before an anomaly model is allowed to close a valve, it has to be calibrated on data from the site where it will run.
+
+\section{Conclusion and Future Work}
+\label{sec:conclusion}
+\textbf{Conclusion.} With Aqua Edge we set out to close the gap identified in Table~\ref{tab:features}: none of the systems we surveyed detected unsafe water, leaks and abnormal water use on the node while acting locally and recovering stored data after an outage. In simulation and dataset replay, our edge architecture met that goal without needing any network other than the building's own LoRa link. Every injected leak on the main scenarios (90 controlled trials, 47 Building~B runs, 30 benchmark runs, 12 SWI-FEED runs and 4 Cache County runs) and all 360 out-of-limit water trials were detected. In the 21-node co-simulation the tank valve closed within 2~minutes of contamination, and no message was lost across a 3.5-hour radio cut or a 300.5~s UDP link outage. Compared with a cloud baseline running the same detection code, Aqua Edge used one sixteenth of the node data and one fifth of the channel time (Fig.~\ref{fig:cloud}), and it kept closing valves locally while the uplink was down (Fig.~\ref{fig:outage}). On a shared 20-flat test bench against five re-implemented reference methods and five standard detectors, its usage detector with the added switch-rate rule achieved 0.96 precision and 0.98 F1 on unseen problem types, with 0.036 false alarms per flat-day (Table~\ref{tab:h2h}).
+
+\textbf{Limitations.}\label{sec:limits} Everything we evaluated was simulated or recorded data. Because of the Raspberry Pi GPIO fault, we could not test physical sensors (which have no drivers yet), the Pi's SX1278 radio, LEDs, buzzer, valve relays or the ESP8266 USB modem on hardware. All timings and memory figures were measured on a laptop. The runoff and chemical labels come from synthetic mixtures, so field samples with lab-confirmed causes are needed before trusting the classifier's cause guesses. Some detectors in the hardware build still have weak spots. \texttt{QUALITY\_TEMPORAL\_ANOMALY} can still close the tank valve, and its int8 parity test against float differs by $7.84\times 10^{-6}$ against a $10^{-6}$ limit. On the committed smooth-demand \texttt{sensors.csv} replay, it closes the tank valve at 00:17 while smooth flat demand triggers false \texttt{LEAK\_CONTINUOUS\_FLOW} closures on unplanted flats. \texttt{SUPPLY\_EVENT} raised 7 false events in 12 normal test days during normal pump cycles. A medium down-pipe burst made one flat (\texttt{B-402}) raise a false \texttt{LEAK\_PRESSURE\_DROP} alert in 10 of 20 runs; the gateway marks it with \texttt{possible\_cause=PIPE\_LEAK} but does not hide it, and medium bursts remain unlocalised in 8 of 10 runs. The 3-hour drip rule also cannot tell overnight garden watering from a leak, which caused 10 alerts in 14.4 days on Cache County Site~031. Finally, the head-to-head comparison injects synthetic faults into simulated demand with adapted baselines. A few parts are still split between the builds: the v2 switch-rate rule exists only on the test bench, and the simulation build's 35\,$^\circ$C check and manual-only tank reopening are not yet in the hardware build, whose optional trial-reopen feature also has a clock bug that is fixed only in the cloud version.
+
+\textbf{Future work.} Once we replace the faulty Pi and write pulse-counter and water-sensor drivers, we want to deploy four nodes on one floor to measure real 433~MHz indoor propagation alongside Pi CPU and power draw. On the software side, we plan to add an on-site calibration period before the temporal autoencoder can close a valve, add the v2 switch-rate rule to the node software and let the gateway suppress flat pressure-drop closures already explained by an active \texttt{PIPE\_LEAK}.
+
+\begin{thebibliography}{99}
+\bibitem{sharma2026} Sharma, Mishra, Yadav, Gami and Madhan, ``An intelligent, low-cost water quality monitoring system with on-device machine learning and cloud integration,'' \emph{Scientific Reports}, vol.~16, art.~11106, 2026, doi:10.1038/s41598-026-37287-3.
+\bibitem{alghamdi2022} Alghamdi, Khairullah and Al~Mojamed, ``LoRaWAN performance analysis for a water monitoring and leakage detection system in a housing complex,'' \emph{Sensors}, vol.~22, no.~19, art.~7188, 2022, doi:10.3390/s22197188.
+\bibitem{babazadeh2019} Babazadeh, ``Edge analytics for anomaly detection in water networks by an Arduino101-LoRa based WSN,'' \emph{ISA Transactions}, vol.~92, pp.~273--285, 2019.
+\bibitem{mariadhason2026} J.~S.~Mariadhason, E.~R.~Joseph, P.~Srinivasan and R.~D.~Francis, ``An energy-efficient hybrid LoRa-Wi-Fi architecture for real-time water quality monitoring and machine learning-based trend forecasting,'' \emph{Sensors}, vol.~26, no.~15, art.~4916, 2026.
+\bibitem{pagano2024} Pagano, Garlisi, Giuliano, Cattai and Cuomo, ``SWI-FEED: Smart water IoT framework for evaluation of energy and data in massive scenarios,'' arXiv:2404.07692, 2024.
+\bibitem{ali2022} A.~S.~Ali, Abdelmoez, Heshmat and Ibrahim, ``A solution for water management and leakage detection problems using IoTs based approach,'' \emph{Internet of Things}, vol.~18, art.~100504, 2022, doi:10.1016/j.iot.2022.100504.
+\bibitem{is10500} Bureau of Indian Standards, \emph{IS 10500:2012 Drinking Water: Specification}, 2nd rev., New Delhi, 2012.
+\bibitem{semtech} Semtech Corporation, ``LoRa modem designer's guide,'' Application Note AN1200.13, 2013.
+\bibitem{rfc5297} D.~Harkins, ``Synthetic initialization vector (SIV) authenticated encryption using the Advanced Encryption Standard (AES),'' RFC~5297, IETF, 2008.
+\bibitem{gsr347} Department of Telecommunications, Government of India, G.S.R.~347(E), \emph{Gazette of India}, 2022 (licence exemption for low-power devices in 433.05--434.79 MHz).
+\bibitem{epanet} L.~A.~Rossman, H.~Woo, M.~Tryby, F.~Shang, R.~Janke and T.~Haxton, \emph{EPANET 2.2 User Manual}, U.S. Environmental Protection Agency, EPA/600/R-20/133, 2020.
+\bibitem{klise2017wntr} K.~A.~Klise, M.~Bynum, D.~Moriarty and R.~Murray, ``A software framework for assessing the resilience of drinking water systems to disasters with an example earthquake case study,'' \emph{Environmental Modelling \& Software}, vol.~95, pp.~420--431, 2017.
+\bibitem{magrin2017} D.~Magrin, M.~Centenaro and L.~Vangelista, ``Performance evaluation of LoRa networks in a smart city scenario,'' in \emph{Proc. IEEE ICC}, 2017.
+\bibitem{david2021tflm} R.~David \emph{et al.}, ``TensorFlow Lite Micro: Embedded machine learning for TinyML systems,'' in \emph{Proc. MLSys}, 2021.
+\bibitem{cachecounty} C.~J.~Bastidas~Pacheco, J.~S.~Horsburgh and R.~J.~Tracy, ``A low-cost, open source monitoring system for collecting high temporal resolution water use data on magnetically driven residential water meters,'' \emph{Sensors}, vol.~20, no.~13, art.~3655, 2020; data: HydroShare 0b72cddfc51c45b188e0e6cd8927227e.
+\bibitem{gecco2019} Th\"uringer Fernwasserversorgung and GECCO Industrial Challenge organisers, ``GECCO 2019 industrial challenge: Online anomaly detection for drinking water quality,'' dataset, Zenodo 4304080, 2019.
+\bibitem{kenya2026} Ooko \emph{et al.}, ``Water sources quality dataset (Kenya),'' Mendeley Data 575ctg3nnr, v2, 2026.
+\bibitem{liu2008} F.~T.~Liu, K.~M.~Ting and Z.-H.~Zhou, ``Isolation forest,'' in \emph{Proc. IEEE ICDM}, 2008, pp.~413--422.
+\bibitem{roberts1959} S.~W.~Roberts, ``Control chart tests based on geometric moving averages,'' \emph{Technometrics}, vol.~1, no.~3, pp.~239--250, 1959.
+\bibitem{page1954} E.~S.~Page, ``Continuous inspection schemes,'' \emph{Biometrika}, vol.~41, no.~1/2, pp.~100--115, 1954.
+\end{thebibliography}
+
+\end{document}

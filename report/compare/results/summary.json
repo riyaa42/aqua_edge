@@ -1,0 +1,1359 @@
+{
+ "meta": {
+  "train_seeds": [
+   101,
+   102,
+   103,
+   104,
+   105
+  ],
+  "validation_seeds": [
+   151,
+   152,
+   153
+  ],
+  "test_seeds": [
+   201,
+   202,
+   203,
+   204,
+   205,
+   206,
+   207,
+   208,
+   209,
+   210,
+   211,
+   212,
+   213,
+   214,
+   215,
+   216,
+   217,
+   218,
+   219,
+   220
+  ],
+  "long_seeds": [
+   601,
+   602,
+   603,
+   604,
+   605
+  ],
+  "long_days_each": 14.0,
+  "flats": 20,
+  "events_per_category": 400,
+  "test_normal_flat_days": 800,
+  "long_normal_flat_days": 1300.0,
+  "target_fp_for_tuning": 0.1,
+  "v2_switch_floor": 8,
+  "runtime_s": 176
+ },
+ "methods": {
+  "aqua_edge": {
+   "paper": "Aqua Edge (ours)",
+   "where": "on device, 1-min",
+   "note": "hour-of-day rules, team main",
+   "names_category": true,
+   "cats": {
+    "HIGH": {
+     "n": 400,
+     "recall_any": 1.0,
+     "recall_named": 1.0,
+     "median_latency_min": 33.0
+    },
+    "NIGHT": {
+     "n": 400,
+     "recall_any": 0.96,
+     "recall_named": 0.96,
+     "median_latency_min": 14.0
+    },
+    "ZERO": {
+     "n": 400,
+     "recall_any": 1.0,
+     "recall_named": 1.0,
+     "median_latency_min": 1356.5
+    },
+    "SUDDEN": {
+     "n": 400,
+     "recall_any": 1.0,
+     "recall_named": 1.0,
+     "median_latency_min": 152.5
+    },
+    "IRREGULAR": {
+     "n": 400,
+     "recall_any": 1.0,
+     "recall_named": 0.0,
+     "median_latency_min": 84.0
+    }
+   },
+   "false_alarms_test_normal": 32,
+   "fp_per_flat_day": 0.04,
+   "long_false_alarms": 47,
+   "long_fp_per_flat_day": 0.036153846153846154,
+   "precision": 0.9631067961165048,
+   "mean_recall_any": 0.992,
+   "f1_any": 0.9773399014778325,
+   "mean_recall_named": 0.792,
+   "resources": {
+    "us_per_minute": 11.481876620362325,
+    "peak_kb": 13.94921875,
+    "model_bytes": null
+   }
+  },
+  "aqua_edge_v2": {
+   "paper": "Aqua Edge v2 (ours)",
+   "where": "on device, 1-min",
+   "note": "+ switch-rate rule for irregular use",
+   "names_category": true,
+   "cats": {
+    "HIGH": {
+     "n": 400,
+     "recall_any": 1.0,
+     "recall_named": 1.0,
+     "median_latency_min": 33.0
+    },
+    "NIGHT": {
+     "n": 400,
+     "recall_any": 0.96,
+     "recall_named": 0.96,
+     "median_latency_min": 14.0
+    },
+    "ZERO": {
+     "n": 400,
+     "recall_any": 1.0,
+     "recall_named": 1.0,
+     "median_latency_min": 1356.5
+    },
+    "SUDDEN": {
+     "n": 400,
+     "recall_any": 1.0,
+     "recall_named": 1.0,
+     "median_latency_min": 152.5
+    },
+    "IRREGULAR": {
+     "n": 400,
+     "recall_any": 1.0,
+     "recall_named": 1.0,
+     "median_latency_min": 24.0
+    }
+   },
+   "false_alarms_test_normal": 32,
+   "fp_per_flat_day": 0.04,
+   "long_false_alarms": 47,
+   "long_fp_per_flat_day": 0.036153846153846154,
+   "precision": 0.9631067961165048,
+   "mean_recall_any": 0.992,
+   "f1_any": 0.9773399014778325,
+   "mean_recall_named": 0.992,
+   "resources": {
+    "us_per_minute": 16.660716666457894,
+    "peak_kb": 31.83984375,
+    "model_bytes": null
+   }
+  },
+  "babazadeh_lz78": {
+   "paper": "Babazadeh [3]",
+   "where": "on device, 1-min",
+   "note": "LZ78 complexity of quantised flow",
+   "names_category": true,
+   "cats": {
+    "HIGH": {
+     "n": 400,
+     "recall_any": 0.7075,
+     "recall_named": 0.0,
+     "median_latency_min": 41.0
+    },
+    "NIGHT": {
+     "n": 400,
+     "recall_any": 0.815,
+     "recall_named": 0.0,
+     "median_latency_min": 30.0
+    },
+    "ZERO": {
+     "n": 400,
+     "recall_any": 1.0,
+     "recall_named": 0.0,
+     "median_latency_min": 1328.0
+    },
+    "SUDDEN": {
+     "n": 400,
+     "recall_any": 0.94,
+     "recall_named": 0.0,
+     "median_latency_min": 44.5
+    },
+    "IRREGULAR": {
+     "n": 400,
+     "recall_any": 1.0,
+     "recall_named": 1.0,
+     "median_latency_min": 29.0
+    }
+   },
+   "false_alarms_test_normal": 2194,
+   "fp_per_flat_day": 2.7425,
+   "long_false_alarms": 3047,
+   "long_fp_per_flat_day": 2.3438461538461537,
+   "precision": 0.2630803242446573,
+   "mean_recall_any": 0.8925000000000001,
+   "f1_any": 0.40637450199203184,
+   "mean_recall_named": 0.2,
+   "resources": {
+    "us_per_minute": 23.886354860965017,
+    "peak_kb": 10.97265625,
+    "model_bytes": null
+   }
+  },
+  "alghamdi_fixed": {
+   "paper": "Alghamdi [2]",
+   "where": "server, 30-min readings",
+   "note": "one fixed limit on the 30-min reading",
+   "names_category": false,
+   "cats": {
+    "HIGH": {
+     "n": 400,
+     "recall_any": 1.0,
+     "recall_named": null,
+     "median_latency_min": 24.0
+    },
+    "NIGHT": {
+     "n": 400,
+     "recall_any": 0.69,
+     "recall_named": null,
+     "median_latency_min": 28.0
+    },
+    "ZERO": {
+     "n": 400,
+     "recall_any": 0.005,
+     "recall_named": null,
+     "median_latency_min": 1612.5
+    },
+    "SUDDEN": {
+     "n": 400,
+     "recall_any": 0.9675,
+     "recall_named": null,
+     "median_latency_min": 81.0
+    },
+    "IRREGULAR": {
+     "n": 400,
+     "recall_any": 1.0,
+     "recall_named": null,
+     "median_latency_min": 41.0
+    }
+   },
+   "false_alarms_test_normal": 51,
+   "fp_per_flat_day": 0.06375,
+   "long_false_alarms": 70,
+   "long_fp_per_flat_day": 0.05384615384615385,
+   "precision": 0.949449125081011,
+   "mean_recall_any": 0.7324999999999999,
+   "f1_any": 0.8269827829523003,
+   "resources": {
+    "us_per_minute": 0.5928166665904023,
+    "peak_kb": 46.287109375,
+    "model_bytes": null
+   }
+  },
+  "ali_mass_balance": {
+   "paper": "Ali [6]",
+   "where": "cloud (Firebase)",
+   "note": "in vs out above 10%",
+   "names_category": false,
+   "cats": {
+    "HIGH": {
+     "n": 400,
+     "recall_any": 0.0,
+     "recall_named": null,
+     "median_latency_min": null
+    },
+    "NIGHT": {
+     "n": 400,
+     "recall_any": 0.0,
+     "recall_named": null,
+     "median_latency_min": null
+    },
+    "ZERO": {
+     "n": 400,
+     "recall_any": 0.0,
+     "recall_named": null,
+     "median_latency_min": null
+    },
+    "SUDDEN": {
+     "n": 400,
+     "recall_any": 0.0,
+     "recall_named": null,
+     "median_latency_min": null
+    },
+    "IRREGULAR": {
+     "n": 400,
+     "recall_any": 0.0,
+     "recall_named": null,
+     "median_latency_min": null
+    }
+   },
+   "false_alarms_test_normal": 0,
+   "fp_per_flat_day": 0.0,
+   "long_false_alarms": 0,
+   "long_fp_per_flat_day": 0.0,
+   "precision": 0.0,
+   "mean_recall_any": 0.0,
+   "f1_any": 0.0,
+   "resources": {
+    "us_per_minute": 0.5654874998813115,
+    "peak_kb": 103.546875,
+    "model_bytes": null
+   }
+  },
+  "sharma_mlp": {
+   "paper": "Sharma [1]",
+   "where": "on device",
+   "note": "13-20-10-6 network, 1-min data",
+   "names_category": true,
+   "cats": {
+    "HIGH": {
+     "n": 400,
+     "recall_any": 1.0,
+     "recall_named": 1.0,
+     "median_latency_min": 13.0
+    },
+    "NIGHT": {
+     "n": 400,
+     "recall_any": 0.995,
+     "recall_named": 0.995,
+     "median_latency_min": 9.0
+    },
+    "ZERO": {
+     "n": 400,
+     "recall_any": 1.0,
+     "recall_named": 1.0,
+     "median_latency_min": 323.0
+    },
+    "SUDDEN": {
+     "n": 400,
+     "recall_any": 1.0,
+     "recall_named": 1.0,
+     "median_latency_min": 18.0
+    },
+    "IRREGULAR": {
+     "n": 400,
+     "recall_any": 1.0,
+     "recall_named": 1.0,
+     "median_latency_min": 12.0
+    }
+   },
+   "false_alarms_test_normal": 82,
+   "fp_per_flat_day": 0.1025,
+   "long_false_alarms": 131,
+   "long_fp_per_flat_day": 0.10076923076923076,
+   "precision": 0.910665451230629,
+   "mean_recall_any": 0.999,
+   "f1_any": 0.9527896995708155,
+   "mean_recall_named": 0.999,
+   "resources": {
+    "us_per_minute": 2.422852083293913,
+    "peak_kb": 1220.876953125,
+    "model_bytes": 556
+   }
+  },
+  "pagano_forest_5min": {
+   "paper": "Pagano [5]",
+   "where": "edge/server, 5-min readings",
+   "note": "random forest, 60 trees, 5-min data",
+   "names_category": true,
+   "cats": {
+    "HIGH": {
+     "n": 400,
+     "recall_any": 1.0,
+     "recall_named": 1.0,
+     "median_latency_min": 14.0
+    },
+    "NIGHT": {
+     "n": 400,
+     "recall_any": 0.975,
+     "recall_named": 0.975,
+     "median_latency_min": 12.0
+    },
+    "ZERO": {
+     "n": 400,
+     "recall_any": 1.0,
+     "recall_named": 1.0,
+     "median_latency_min": 249.5
+    },
+    "SUDDEN": {
+     "n": 400,
+     "recall_any": 1.0,
+     "recall_named": 1.0,
+     "median_latency_min": 24.0
+    },
+    "IRREGULAR": {
+     "n": 400,
+     "recall_any": 1.0,
+     "recall_named": 1.0,
+     "median_latency_min": 20.0
+    }
+   },
+   "false_alarms_test_normal": 74,
+   "fp_per_flat_day": 0.0925,
+   "long_false_alarms": 440,
+   "long_fp_per_flat_day": 0.3384615384615385,
+   "precision": 0.930341280972417,
+   "mean_recall_any": 0.9949999999999999,
+   "f1_any": 0.9615849238946604,
+   "mean_recall_named": 0.9949999999999999,
+   "resources": {
+    "us_per_minute": 2.8465921298414254,
+    "peak_kb": 264.8603515625,
+    "model_bytes": 1497144
+   }
+  },
+  "cusum": {
+   "paper": "CUSUM [Page]",
+   "where": "server, 5-min readings",
+   "note": "two-sided, k = 0.5",
+   "names_category": false,
+   "cats": {
+    "HIGH": {
+     "n": 400,
+     "recall_any": 0.805,
+     "recall_named": null,
+     "median_latency_min": 28.0
+    },
+    "NIGHT": {
+     "n": 400,
+     "recall_any": 0.095,
+     "recall_named": null,
+     "median_latency_min": 33.0
+    },
+    "ZERO": {
+     "n": 400,
+     "recall_any": 0.0,
+     "recall_named": null,
+     "median_latency_min": null
+    },
+    "SUDDEN": {
+     "n": 400,
+     "recall_any": 0.98,
+     "recall_named": null,
+     "median_latency_min": 250.5
+    },
+    "IRREGULAR": {
+     "n": 400,
+     "recall_any": 0.8975,
+     "recall_named": null,
+     "median_latency_min": 73.0
+    }
+   },
+   "false_alarms_test_normal": 78,
+   "fp_per_flat_day": 0.0975,
+   "long_false_alarms": 139,
+   "long_fp_per_flat_day": 0.10692307692307693,
+   "precision": 0.9258333333333333,
+   "mean_recall_any": 0.5555,
+   "f1_any": 0.694375,
+   "resources": {
+    "us_per_minute": 1.7867942132296675,
+    "peak_kb": 248.62890625,
+    "model_bytes": null
+   }
+  },
+  "ewma": {
+   "paper": "EWMA chart [Roberts]",
+   "where": "server, 5-min readings",
+   "note": "lambda = 0.1",
+   "names_category": false,
+   "cats": {
+    "HIGH": {
+     "n": 400,
+     "recall_any": 0.81,
+     "recall_named": null,
+     "median_latency_min": 14.0
+    },
+    "NIGHT": {
+     "n": 400,
+     "recall_any": 0.805,
+     "recall_named": null,
+     "median_latency_min": 19.0
+    },
+    "ZERO": {
+     "n": 400,
+     "recall_any": 0.0025,
+     "recall_named": null,
+     "median_latency_min": 1625.0
+    },
+    "SUDDEN": {
+     "n": 400,
+     "recall_any": 0.85,
+     "recall_named": null,
+     "median_latency_min": 221.5
+    },
+    "IRREGULAR": {
+     "n": 400,
+     "recall_any": 0.9025,
+     "recall_named": null,
+     "median_latency_min": 47.0
+    }
+   },
+   "false_alarms_test_normal": 64,
+   "fp_per_flat_day": 0.08,
+   "long_false_alarms": 65,
+   "long_fp_per_flat_day": 0.05,
+   "precision": 0.9264604810996564,
+   "mean_recall_any": 0.674,
+   "f1_any": 0.7803183791606368,
+   "resources": {
+    "us_per_minute": 1.6264745370251519,
+    "peak_kb": 248.6787109375,
+    "model_bytes": null
+   }
+  },
+  "min_night_flow": {
+   "paper": "Minimum night flow",
+   "where": "server, daily",
+   "note": "02:00-04:00 average",
+   "names_category": false,
+   "cats": {
+    "HIGH": {
+     "n": 400,
+     "recall_any": 0.0,
+     "recall_named": null,
+     "median_latency_min": null
+    },
+    "NIGHT": {
+     "n": 400,
+     "recall_any": 0.485,
+     "recall_named": null,
+     "median_latency_min": 58.0
+    },
+    "ZERO": {
+     "n": 400,
+     "recall_any": 0.015,
+     "recall_named": null,
+     "median_latency_min": 49.0
+    },
+    "SUDDEN": {
+     "n": 400,
+     "recall_any": 0.0,
+     "recall_named": null,
+     "median_latency_min": null
+    },
+    "IRREGULAR": {
+     "n": 400,
+     "recall_any": 0.0,
+     "recall_named": null,
+     "median_latency_min": null
+    }
+   },
+   "false_alarms_test_normal": 71,
+   "fp_per_flat_day": 0.08875,
+   "long_false_alarms": 126,
+   "long_fp_per_flat_day": 0.09692307692307692,
+   "precision": 0.5194805194805194,
+   "mean_recall_any": 0.1,
+   "f1_any": 0.16771488469601678,
+   "resources": {
+    "us_per_minute": 0.017450231468871976,
+    "peak_kb": 2.158203125,
+    "model_bytes": null
+   }
+  },
+  "isolation_forest": {
+   "paper": "Isolation forest [Liu]",
+   "where": "cloud, 5-min readings",
+   "note": "100 trees",
+   "names_category": false,
+   "cats": {
+    "HIGH": {
+     "n": 400,
+     "recall_any": 1.0,
+     "recall_named": null,
+     "median_latency_min": 23.0
+    },
+    "NIGHT": {
+     "n": 400,
+     "recall_any": 1.0,
+     "recall_named": null,
+     "median_latency_min": 21.0
+    },
+    "ZERO": {
+     "n": 400,
+     "recall_any": 0.005,
+     "recall_named": null,
+     "median_latency_min": 1617.5
+    },
+    "SUDDEN": {
+     "n": 400,
+     "recall_any": 1.0,
+     "recall_named": null,
+     "median_latency_min": 60.0
+    },
+    "IRREGULAR": {
+     "n": 400,
+     "recall_any": 1.0,
+     "recall_named": null,
+     "median_latency_min": 36.0
+    }
+   },
+   "false_alarms_test_normal": 67,
+   "fp_per_flat_day": 0.08375,
+   "long_false_alarms": 88,
+   "long_fp_per_flat_day": 0.06769230769230769,
+   "precision": 0.9352014010507881,
+   "mean_recall_any": 0.8009999999999999,
+   "f1_any": 0.8629140856450309,
+   "resources": {
+    "us_per_minute": 3.77843032395133,
+    "peak_kb": 248.646484375,
+    "model_bytes": 165408
+   }
+  },
+  "autoencoder": {
+   "paper": "Autoencoder",
+   "where": "cloud, 5-min readings",
+   "note": "26-12-4-12-26 network",
+   "names_category": false,
+   "cats": {
+    "HIGH": {
+     "n": 400,
+     "recall_any": 1.0,
+     "recall_named": null,
+     "median_latency_min": 47.0
+    },
+    "NIGHT": {
+     "n": 400,
+     "recall_any": 0.1225,
+     "recall_named": null,
+     "median_latency_min": 85.0
+    },
+    "ZERO": {
+     "n": 400,
+     "recall_any": 0.0,
+     "recall_named": null,
+     "median_latency_min": null
+    },
+    "SUDDEN": {
+     "n": 400,
+     "recall_any": 1.0,
+     "recall_named": null,
+     "median_latency_min": 65.0
+    },
+    "IRREGULAR": {
+     "n": 400,
+     "recall_any": 1.0,
+     "recall_named": null,
+     "median_latency_min": 61.0
+    }
+   },
+   "false_alarms_test_normal": 155,
+   "fp_per_flat_day": 0.19375,
+   "long_false_alarms": 250,
+   "long_fp_per_flat_day": 0.19230769230769232,
+   "precision": 0.8293492695883135,
+   "mean_recall_any": 0.6245,
+   "f1_any": 0.7124928693667998,
+   "resources": {
+    "us_per_minute": 0.8451233796862383,
+    "peak_kb": 356.55859375,
+    "model_bytes": 774
+   }
+  },
+  "cloud_aqua_edge_outage": {
+   "paper": "Cloud baseline",
+   "where": "cloud, 3.5 h outage at onset",
+   "note": "same rules at a server",
+   "names_category": true,
+   "cats": {
+    "HIGH": {
+     "n": 400,
+     "recall_any": 0.02,
+     "recall_named": 0.02,
+     "median_latency_min": 180.0
+    },
+    "NIGHT": {
+     "n": 400,
+     "recall_any": 0.0,
+     "recall_named": 0.0,
+     "median_latency_min": null
+    },
+    "ZERO": {
+     "n": 400,
+     "recall_any": 1.0,
+     "recall_named": 1.0,
+     "median_latency_min": 1356.0
+    },
+    "SUDDEN": {
+     "n": 400,
+     "recall_any": 1.0,
+     "recall_named": 1.0,
+     "median_latency_min": 180.0
+    },
+    "IRREGULAR": {
+     "n": 400,
+     "recall_any": 1.0,
+     "recall_named": 0.0,
+     "median_latency_min": 180.0
+    }
+   },
+   "false_alarms_test_normal": 32,
+   "fp_per_flat_day": 0.04,
+   "long_false_alarms": 0,
+   "long_fp_per_flat_day": 0.0,
+   "precision": 0.94375,
+   "mean_recall_any": 0.604,
+   "f1_any": 0.7365853658536585,
+   "mean_recall_named": 0.404
+  }
+ },
+ "shifted": {
+  "aqua_edge": {
+   "paper": "Aqua Edge (ours)",
+   "where": "on device, 1-min",
+   "note": "hour-of-day rules, team main",
+   "names_category": true,
+   "cats": {
+    "HIGH": {
+     "n": 400,
+     "recall_any": 1.0,
+     "recall_named": 0.9925,
+     "median_latency_min": 59.0
+    },
+    "NIGHT": {
+     "n": 400,
+     "recall_any": 0.9525,
+     "recall_named": 0.9475,
+     "median_latency_min": 14.0
+    },
+    "ZERO": {
+     "n": 400,
+     "recall_any": 1.0,
+     "recall_named": 1.0,
+     "median_latency_min": 1330.0
+    },
+    "SUDDEN": {
+     "n": 400,
+     "recall_any": 0.9975,
+     "recall_named": 0.9975,
+     "median_latency_min": 250.0
+    },
+    "IRREGULAR": {
+     "n": 400,
+     "recall_any": 0.435,
+     "recall_named": 0.0,
+     "median_latency_min": 109.0
+    }
+   },
+   "false_alarms_test_normal": 32,
+   "fp_per_flat_day": 0.04,
+   "long_false_alarms": 47,
+   "long_fp_per_flat_day": 0.036153846153846154,
+   "precision": 0.9579464773347898,
+   "mean_recall_any": 0.877,
+   "f1_any": 0.9156878099712868,
+   "mean_recall_named": 0.7875,
+   "resources": {
+    "us_per_minute": 11.481876620362325,
+    "peak_kb": 13.94921875,
+    "model_bytes": null
+   }
+  },
+  "aqua_edge_v2": {
+   "paper": "Aqua Edge v2 (ours)",
+   "where": "on device, 1-min",
+   "note": "+ switch-rate rule for irregular use",
+   "names_category": true,
+   "cats": {
+    "HIGH": {
+     "n": 400,
+     "recall_any": 1.0,
+     "recall_named": 0.9925,
+     "median_latency_min": 59.0
+    },
+    "NIGHT": {
+     "n": 400,
+     "recall_any": 0.9525,
+     "recall_named": 0.9475,
+     "median_latency_min": 14.0
+    },
+    "ZERO": {
+     "n": 400,
+     "recall_any": 1.0,
+     "recall_named": 1.0,
+     "median_latency_min": 1330.0
+    },
+    "SUDDEN": {
+     "n": 400,
+     "recall_any": 0.9975,
+     "recall_named": 0.9975,
+     "median_latency_min": 250.0
+    },
+    "IRREGULAR": {
+     "n": 400,
+     "recall_any": 1.0,
+     "recall_named": 1.0,
+     "median_latency_min": 34.0
+    }
+   },
+   "false_alarms_test_normal": 32,
+   "fp_per_flat_day": 0.04,
+   "long_false_alarms": 47,
+   "long_fp_per_flat_day": 0.036153846153846154,
+   "precision": 0.9625668449197861,
+   "mean_recall_any": 0.99,
+   "f1_any": 0.9760907074192753,
+   "mean_recall_named": 0.9875,
+   "resources": {
+    "us_per_minute": 16.660716666457894,
+    "peak_kb": 31.83984375,
+    "model_bytes": null
+   }
+  },
+  "babazadeh_lz78": {
+   "paper": "Babazadeh [3]",
+   "where": "on device, 1-min",
+   "note": "LZ78 complexity of quantised flow",
+   "names_category": true,
+   "cats": {
+    "HIGH": {
+     "n": 400,
+     "recall_any": 0.7825,
+     "recall_named": 0.0,
+     "median_latency_min": 51.0
+    },
+    "NIGHT": {
+     "n": 400,
+     "recall_any": 0.8475,
+     "recall_named": 0.0,
+     "median_latency_min": 30.0
+    },
+    "ZERO": {
+     "n": 400,
+     "recall_any": 1.0,
+     "recall_named": 0.0,
+     "median_latency_min": 1274.5
+    },
+    "SUDDEN": {
+     "n": 400,
+     "recall_any": 0.9925,
+     "recall_named": 0.0,
+     "median_latency_min": 41.0
+    },
+    "IRREGULAR": {
+     "n": 400,
+     "recall_any": 1.0,
+     "recall_named": 1.0,
+     "median_latency_min": 31.0
+    }
+   },
+   "false_alarms_test_normal": 2194,
+   "fp_per_flat_day": 2.7425,
+   "long_false_alarms": 3047,
+   "long_fp_per_flat_day": 2.3438461538461537,
+   "precision": 0.2650516055045872,
+   "mean_recall_any": 0.9245000000000001,
+   "f1_any": 0.41198752228164,
+   "mean_recall_named": 0.2,
+   "resources": {
+    "us_per_minute": 23.886354860965017,
+    "peak_kb": 10.97265625,
+    "model_bytes": null
+   }
+  },
+  "alghamdi_fixed": {
+   "paper": "Alghamdi [2]",
+   "where": "server, 30-min readings",
+   "note": "one fixed limit on the 30-min reading",
+   "names_category": false,
+   "cats": {
+    "HIGH": {
+     "n": 400,
+     "recall_any": 1.0,
+     "recall_named": null,
+     "median_latency_min": 30.0
+    },
+    "NIGHT": {
+     "n": 400,
+     "recall_any": 0.88,
+     "recall_named": null,
+     "median_latency_min": 36.0
+    },
+    "ZERO": {
+     "n": 400,
+     "recall_any": 0.0025,
+     "recall_named": null,
+     "median_latency_min": 2187.0
+    },
+    "SUDDEN": {
+     "n": 400,
+     "recall_any": 0.925,
+     "recall_named": null,
+     "median_latency_min": 147.0
+    },
+    "IRREGULAR": {
+     "n": 400,
+     "recall_any": 0.4675,
+     "recall_named": null,
+     "median_latency_min": 63.0
+    }
+   },
+   "false_alarms_test_normal": 51,
+   "fp_per_flat_day": 0.06375,
+   "long_false_alarms": 70,
+   "long_fp_per_flat_day": 0.05384615384615385,
+   "precision": 0.9438040345821326,
+   "mean_recall_any": 0.655,
+   "f1_any": 0.7733175914994097,
+   "resources": {
+    "us_per_minute": 0.5928166665904023,
+    "peak_kb": 46.287109375,
+    "model_bytes": null
+   }
+  },
+  "ali_mass_balance": {
+   "paper": "Ali [6]",
+   "where": "cloud (Firebase)",
+   "note": "in vs out above 10%",
+   "names_category": false,
+   "cats": {
+    "HIGH": {
+     "n": 400,
+     "recall_any": 0.0,
+     "recall_named": null,
+     "median_latency_min": null
+    },
+    "NIGHT": {
+     "n": 400,
+     "recall_any": 0.0,
+     "recall_named": null,
+     "median_latency_min": null
+    },
+    "ZERO": {
+     "n": 400,
+     "recall_any": 0.0,
+     "recall_named": null,
+     "median_latency_min": null
+    },
+    "SUDDEN": {
+     "n": 400,
+     "recall_any": 0.0,
+     "recall_named": null,
+     "median_latency_min": null
+    },
+    "IRREGULAR": {
+     "n": 400,
+     "recall_any": 0.0,
+     "recall_named": null,
+     "median_latency_min": null
+    }
+   },
+   "false_alarms_test_normal": 0,
+   "fp_per_flat_day": 0.0,
+   "long_false_alarms": 0,
+   "long_fp_per_flat_day": 0.0,
+   "precision": 0.0,
+   "mean_recall_any": 0.0,
+   "f1_any": 0.0,
+   "resources": {
+    "us_per_minute": 0.5654874998813115,
+    "peak_kb": 103.546875,
+    "model_bytes": null
+   }
+  },
+  "sharma_mlp": {
+   "paper": "Sharma [1]",
+   "where": "on device",
+   "note": "13-20-10-6 network, 1-min data",
+   "names_category": true,
+   "cats": {
+    "HIGH": {
+     "n": 400,
+     "recall_any": 0.6525,
+     "recall_named": 0.545,
+     "median_latency_min": 63.0
+    },
+    "NIGHT": {
+     "n": 400,
+     "recall_any": 0.9925,
+     "recall_named": 0.985,
+     "median_latency_min": 10.0
+    },
+    "ZERO": {
+     "n": 400,
+     "recall_any": 1.0,
+     "recall_named": 1.0,
+     "median_latency_min": 293.5
+    },
+    "SUDDEN": {
+     "n": 400,
+     "recall_any": 1.0,
+     "recall_named": 1.0,
+     "median_latency_min": 19.0
+    },
+    "IRREGULAR": {
+     "n": 400,
+     "recall_any": 0.9975,
+     "recall_named": 0.995,
+     "median_latency_min": 25.0
+    }
+   },
+   "false_alarms_test_normal": 82,
+   "fp_per_flat_day": 0.1025,
+   "long_false_alarms": 131,
+   "long_fp_per_flat_day": 0.10076923076923076,
+   "precision": 0.9102941176470588,
+   "mean_recall_any": 0.9285,
+   "f1_any": 0.9193069306930693,
+   "mean_recall_named": 0.905,
+   "resources": {
+    "us_per_minute": 2.422852083293913,
+    "peak_kb": 1220.876953125,
+    "model_bytes": 556
+   }
+  },
+  "pagano_forest_5min": {
+   "paper": "Pagano [5]",
+   "where": "edge/server, 5-min readings",
+   "note": "random forest, 60 trees, 5-min data",
+   "names_category": true,
+   "cats": {
+    "HIGH": {
+     "n": 400,
+     "recall_any": 0.985,
+     "recall_named": 0.585,
+     "median_latency_min": 54.0
+    },
+    "NIGHT": {
+     "n": 400,
+     "recall_any": 0.77,
+     "recall_named": 0.77,
+     "median_latency_min": 17.0
+    },
+    "ZERO": {
+     "n": 400,
+     "recall_any": 1.0,
+     "recall_named": 1.0,
+     "median_latency_min": 228.5
+    },
+    "SUDDEN": {
+     "n": 400,
+     "recall_any": 1.0,
+     "recall_named": 1.0,
+     "median_latency_min": 69.5
+    },
+    "IRREGULAR": {
+     "n": 400,
+     "recall_any": 0.985,
+     "recall_named": 0.9725,
+     "median_latency_min": 34.0
+    }
+   },
+   "false_alarms_test_normal": 74,
+   "fp_per_flat_day": 0.0925,
+   "long_false_alarms": 440,
+   "long_fp_per_flat_day": 0.3384615384615385,
+   "precision": 0.9239766081871345,
+   "mean_recall_any": 0.9480000000000001,
+   "f1_any": 0.9358341559723594,
+   "mean_recall_named": 0.8654999999999999,
+   "resources": {
+    "us_per_minute": 2.8465921298414254,
+    "peak_kb": 264.8603515625,
+    "model_bytes": 1497144
+   }
+  },
+  "cusum": {
+   "paper": "CUSUM [Page]",
+   "where": "server, 5-min readings",
+   "note": "two-sided, k = 0.5",
+   "names_category": false,
+   "cats": {
+    "HIGH": {
+     "n": 400,
+     "recall_any": 0.795,
+     "recall_named": null,
+     "median_latency_min": 70.5
+    },
+    "NIGHT": {
+     "n": 400,
+     "recall_any": 0.3175,
+     "recall_named": null,
+     "median_latency_min": 51.0
+    },
+    "ZERO": {
+     "n": 400,
+     "recall_any": 0.0,
+     "recall_named": null,
+     "median_latency_min": null
+    },
+    "SUDDEN": {
+     "n": 400,
+     "recall_any": 0.97,
+     "recall_named": null,
+     "median_latency_min": 421.0
+    },
+    "IRREGULAR": {
+     "n": 400,
+     "recall_any": 0.47,
+     "recall_named": null,
+     "median_latency_min": 83.0
+    }
+   },
+   "false_alarms_test_normal": 78,
+   "fp_per_flat_day": 0.0975,
+   "long_false_alarms": 139,
+   "long_fp_per_flat_day": 0.10692307692307693,
+   "precision": 0.917340521114106,
+   "mean_recall_any": 0.5105000000000001,
+   "f1_any": 0.6559588821072921,
+   "resources": {
+    "us_per_minute": 1.7867942132296675,
+    "peak_kb": 248.62890625,
+    "model_bytes": null
+   }
+  },
+  "ewma": {
+   "paper": "EWMA chart [Roberts]",
+   "where": "server, 5-min readings",
+   "note": "lambda = 0.1",
+   "names_category": false,
+   "cats": {
+    "HIGH": {
+     "n": 400,
+     "recall_any": 0.7375,
+     "recall_named": null,
+     "median_latency_min": 44.0
+    },
+    "NIGHT": {
+     "n": 400,
+     "recall_any": 0.885,
+     "recall_named": null,
+     "median_latency_min": 29.0
+    },
+    "ZERO": {
+     "n": 400,
+     "recall_any": 0.0,
+     "recall_named": null,
+     "median_latency_min": null
+    },
+    "SUDDEN": {
+     "n": 400,
+     "recall_any": 0.8,
+     "recall_named": null,
+     "median_latency_min": 338.0
+    },
+    "IRREGULAR": {
+     "n": 400,
+     "recall_any": 0.535,
+     "recall_named": null,
+     "median_latency_min": 58.0
+    }
+   },
+   "false_alarms_test_normal": 64,
+   "fp_per_flat_day": 0.08,
+   "long_false_alarms": 65,
+   "long_fp_per_flat_day": 0.05,
+   "precision": 0.9142194744976816,
+   "mean_recall_any": 0.5915000000000001,
+   "f1_any": 0.7182756527018823,
+   "resources": {
+    "us_per_minute": 1.6264745370251519,
+    "peak_kb": 248.6787109375,
+    "model_bytes": null
+   }
+  },
+  "min_night_flow": {
+   "paper": "Minimum night flow",
+   "where": "server, daily",
+   "note": "02:00-04:00 average",
+   "names_category": false,
+   "cats": {
+    "HIGH": {
+     "n": 400,
+     "recall_any": 0.0,
+     "recall_named": null,
+     "median_latency_min": null
+    },
+    "NIGHT": {
+     "n": 400,
+     "recall_any": 0.52,
+     "recall_named": null,
+     "median_latency_min": 66.5
+    },
+    "ZERO": {
+     "n": 400,
+     "recall_any": 0.02,
+     "recall_named": null,
+     "median_latency_min": 62.5
+    },
+    "SUDDEN": {
+     "n": 400,
+     "recall_any": 0.0,
+     "recall_named": null,
+     "median_latency_min": null
+    },
+    "IRREGULAR": {
+     "n": 400,
+     "recall_any": 0.0,
+     "recall_named": null,
+     "median_latency_min": null
+    }
+   },
+   "false_alarms_test_normal": 71,
+   "fp_per_flat_day": 0.08875,
+   "long_false_alarms": 126,
+   "long_fp_per_flat_day": 0.09692307692307692,
+   "precision": 0.5255474452554745,
+   "mean_recall_any": 0.10800000000000001,
+   "f1_any": 0.17917876399834096,
+   "resources": {
+    "us_per_minute": 0.017450231468871976,
+    "peak_kb": 2.158203125,
+    "model_bytes": null
+   }
+  },
+  "isolation_forest": {
+   "paper": "Isolation forest [Liu]",
+   "where": "cloud, 5-min readings",
+   "note": "100 trees",
+   "names_category": false,
+   "cats": {
+    "HIGH": {
+     "n": 400,
+     "recall_any": 1.0,
+     "recall_named": null,
+     "median_latency_min": 29.0
+    },
+    "NIGHT": {
+     "n": 400,
+     "recall_any": 1.0,
+     "recall_named": null,
+     "median_latency_min": 25.0
+    },
+    "ZERO": {
+     "n": 400,
+     "recall_any": 0.0,
+     "recall_named": null,
+     "median_latency_min": null
+    },
+    "SUDDEN": {
+     "n": 400,
+     "recall_any": 0.9975,
+     "recall_named": null,
+     "median_latency_min": 101.0
+    },
+    "IRREGULAR": {
+     "n": 400,
+     "recall_any": 0.9825,
+     "recall_named": null,
+     "median_latency_min": 49.0
+    }
+   },
+   "false_alarms_test_normal": 67,
+   "fp_per_flat_day": 0.08375,
+   "long_false_alarms": 88,
+   "long_fp_per_flat_day": 0.06769230769230769,
+   "precision": 0.9353701527614571,
+   "mean_recall_any": 0.796,
+   "f1_any": 0.8600756347920043,
+   "resources": {
+    "us_per_minute": 3.77843032395133,
+    "peak_kb": 248.646484375,
+    "model_bytes": 165408
+   }
+  },
+  "autoencoder": {
+   "paper": "Autoencoder",
+   "where": "cloud, 5-min readings",
+   "note": "26-12-4-12-26 network",
+   "names_category": false,
+   "cats": {
+    "HIGH": {
+     "n": 400,
+     "recall_any": 1.0,
+     "recall_named": null,
+     "median_latency_min": 54.0
+    },
+    "NIGHT": {
+     "n": 400,
+     "recall_any": 0.8,
+     "recall_named": null,
+     "median_latency_min": 62.0
+    },
+    "ZERO": {
+     "n": 400,
+     "recall_any": 0.0,
+     "recall_named": null,
+     "median_latency_min": null
+    },
+    "SUDDEN": {
+     "n": 400,
+     "recall_any": 1.0,
+     "recall_named": null,
+     "median_latency_min": 99.0
+    },
+    "IRREGULAR": {
+     "n": 400,
+     "recall_any": 0.9875,
+     "recall_named": null,
+     "median_latency_min": 67.0
+    }
+   },
+   "false_alarms_test_normal": 155,
+   "fp_per_flat_day": 0.19375,
+   "long_false_alarms": 250,
+   "long_fp_per_flat_day": 0.19230769230769232,
+   "precision": 0.8603066439522998,
+   "mean_recall_any": 0.7575,
+   "f1_any": 0.8056367987237437,
+   "resources": {
+    "us_per_minute": 0.8451233796862383,
+    "peak_kb": 356.55859375,
+    "model_bytes": 774
+   }
+  },
+  "cloud_aqua_edge_outage": {
+   "paper": "Cloud baseline",
+   "where": "cloud, 3.5 h outage at onset",
+   "note": "same rules at a server",
+   "names_category": true,
+   "cats": {
+    "HIGH": {
+     "n": 400,
+     "recall_any": 1.0,
+     "recall_named": 0.9925,
+     "median_latency_min": 180.0
+    },
+    "NIGHT": {
+     "n": 400,
+     "recall_any": 0.0,
+     "recall_named": 0.0,
+     "median_latency_min": null
+    },
+    "ZERO": {
+     "n": 400,
+     "recall_any": 1.0,
+     "recall_named": 1.0,
+     "median_latency_min": 1330.0
+    },
+    "SUDDEN": {
+     "n": 400,
+     "recall_any": 0.9975,
+     "recall_named": 0.9975,
+     "median_latency_min": 250.0
+    },
+    "IRREGULAR": {
+     "n": 400,
+     "recall_any": 0.32,
+     "recall_named": 0.0,
+     "median_latency_min": 180.0
+    }
+   },
+   "false_alarms_test_normal": 32,
+   "fp_per_flat_day": 0.04,
+   "long_false_alarms": 0,
+   "long_fp_per_flat_day": 0.0,
+   "precision": 0.9458303635067712,
+   "mean_recall_any": 0.6635,
+   "f1_any": 0.779900088157508,
+   "mean_recall_named": 0.5980000000000001
+  }
+ }
+}
