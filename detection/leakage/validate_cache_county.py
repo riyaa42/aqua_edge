@@ -31,7 +31,7 @@ from gateway.core import Gateway, Topology  # noqa: E402
 from tests.offline_radio import exchange  # noqa: E402
 from hal.packet import sim_key  # noqa: E402
 
-DATA = os.path.join(ROOT, "simulation", "data", "cache_county")
+DATA = os.path.join(ROOT, "simulation", "dashboard", "data", "cache_county")
 GAL_TO_L = 3.785411784
 LEAK_ALERTS = {"LEAK_NIGHT_FLOW", "LEAK_CONTINUOUS_FLOW", "LEAK_PRESSURE_DROP"}
 CONSUMPTION_ALERTS = {"ABNORMAL_CONSUMPTION"}

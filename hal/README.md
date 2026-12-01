@@ -53,7 +53,7 @@ The NodeMCU connects to the computer with a USB data cable, which also powers it
 ## How it fits together
 
 `edge/aqua_edge.py` and `gateway/core.py` run unchanged across environments because they call a small `hal` object supplied from outside. For radio it needs `send` and `receive` (packet bytes) and `key(name)`; both wrap it in `MessageLink` (`link.py`), which sends and returns whole messages: packed, [encrypted](#encryption) and checked. Queues, acknowledgements and retries stay in the node and the gateway. The other parts of a node's `hal` are outside this folder:
-- Simulation HAL (connects to `simulation/live/` or offline CSVs)
+- Simulation HAL (connects to `simulation/dashboard/live/` or offline CSVs)
 - Raspberry Pi 3B dataset-replay: `../edge/sensors/` reads a local dataset (EPANET output) row by row, `../edge/board.py` drives the clock, LEDs and buzzer, and the radio comes from here
 
 ## What exists
@@ -232,7 +232,7 @@ For a node without a radio module, `udp.py` carries the same encrypted packets o
 Enable SPI once (`sudo raspi-config`, Interface Options, SPI). Then use **one** of these:
 
 - **uv:** `uv sync --extra pi` installs `spidev`, `gpiozero` and `lgpio`. `spidev` is compiled during the install, which needs `sudo apt install build-essential python3-dev`. `uv run` keeps these installed, but a later plain `uv sync` removes them. Not tried on a Pi yet.
-- **Raspberry Pi OS packages:** `sudo apt install python3-spidev python3-gpiozero python3-lgpio python3-cryptography`, then use `python3 -m ...` instead of the `uv run` scripts. The node needs only `edge/`, `hal/`, `detection/`, `gateway/__init__.py`, `gateway/topology.py` and `gateway/building_B.json`, plus a sensor CSV (the default is `simulation/webots/data/sensors.csv`; use `--csv` for another path).
+- **Raspberry Pi OS packages:** `sudo apt install python3-spidev python3-gpiozero python3-lgpio python3-cryptography`, then use `python3 -m ...` instead of the `uv run` scripts. The node needs only `edge/`, `hal/`, `detection/`, `gateway/__init__.py`, `gateway/topology.py` and `gateway/building_B.json`, plus a sensor CSV (the default is `simulation/dashboard/webots/data/sensors.csv`; use `--csv` for another path).
 
 Real nodes need a key file with this node's key and the `GATEWAY` key: see [Setting up keys](#setting-up-keys). The keys are secrets, so **keep the file outside the repository**.
 

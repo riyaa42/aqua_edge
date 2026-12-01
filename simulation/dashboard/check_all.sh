@@ -1,6 +1,6 @@
 #!/bin/sh
 # Every Aqua Edge check in one go. Stops at the first failure. About 4 minutes.
-#   sh simulation/check_all.sh        (from anywhere)
+#   sh simulation/dashboard/check_all.sh        (from anywhere)
 # Run it after any change to edge/, gateway/, hal/, detection/ or simulation/ and before pushing.
 set -e
 cd "$(dirname "$0")"

@@ -13,12 +13,14 @@ There are two solutions, and `edge/` and `gateway/` each have an entry point for
 - **Edge-based:** alerts that need only one node's data are decided on the node. The gateway decides what needs several nodes' data.
 - **Cloud-based:** the Pi only buffers and streams sensor data. All ML and every decision happen in the cloud.
 
+The solutions are represented on separate branches: `main` is the representative edge-based solution, while `cloud-baseline` is a reference implementation that offloads all decision-making to the cloud. Switch between them with `git switch main` or `git switch cloud-baseline`.
+
 | Solution | Node (Pi) | Gateway server |
 |---|---|---|
 | Edge-based | `uv run prod-edge-edge`, or `uv run edge-based-node` (`edge/edge_based.py`) | `uv run prod-edge-gateway`, or `uv run edge-based-gateway` (`gateway/edge_based.py`) |
 | Cloud-based | `uv run cloud-based-node` (`edge/cloud_based.py`) | `uv run cloud-based-gateway` (`gateway/cloud_based.py`) |
 
-**The two edge-based programs run; the two cloud-based ones do not.** They are placeholders: each prints "not implemented yet" and exits with an error. `edge-based-node` replays a CSV in place of sensors and runs the node checks on the node. It runs on a Raspberry Pi with an SX1278, or [as a virtual node](edge/README.md#run-virtual-nodes) with Docker Compose (options: `uv run edge-based-node --help`); `uv run test-edge` tests it with a fake radio. On the Pi, first run `uv sync --extra pi`, then `uv run pi-radio-test` checks the LoRa module. Wiring and setup: [Running on the Pi](hal/README.md#running-on-the-pi).
+**On `main`, the two edge-based programs run; the two cloud-based entry points are placeholders** that print "not implemented yet" and exit with an error. For the cloud-based reference implementation, switch to `cloud-baseline`. `edge-based-node` replays a CSV in place of sensors and runs the node checks on the node. It runs on a Raspberry Pi with an SX1278, or [as a virtual node](edge/README.md#run-virtual-nodes) with Docker Compose (options: `uv run edge-based-node --help`); `uv run test-edge` tests it with a fake radio. On the Pi, first run `uv sync --extra pi`, then `uv run pi-radio-test` checks the LoRa module. Wiring and setup: [Running on the Pi](hal/README.md#running-on-the-pi).
 
 The gateway computer reaches the nodes through an ESP8266 on USB. After flashing it, run `uv sync --extra gateway`, then `uv run gate-radio-test` checks the modem (`--port` if it is not `/dev/ttyUSB0`). Wiring and flashing: [Gateway modem (ESP8266)](hal/README.md#gateway-modem-esp8266). `uv run dashboard-server` runs the [dashboard API](dashboard/README.md#running-it). To run the gateway, with or without Docker Compose: [Running the server](gateway/README.md#running-the-server). What the two ends publish over MQTT: [`comms/README.md`](comms/README.md).
 
@@ -110,7 +112,7 @@ From `test-all`, on simulated water-network data:
 
 ### Detection on the replayed day
 
-From the same kind of one-off replay: all 21 nodes of building B, on day 2 of `simulation/webots/data/sensors.csv` (a different data set from the table above). The replay cannot react to a closed valve.
+From the same kind of one-off replay: all 21 nodes of building B, on day 2 of `simulation/dashboard/webots/data/sensors.csv` (a different data set from the table above). The replay cannot react to a closed valve.
 
 | Planted event | Result |
 |---|---|
@@ -145,7 +147,8 @@ From the same kind of one-off replay: all 21 nodes of building B, on day 2 of `s
 | `dashboard/` | Buffered gateway-to-dashboard shipper and the ingest and read API server ([how to run](dashboard/README.md#running-it)). The web page is in `dashboard/frontend/` |
 | `tests/` | Gateway analytics tests and the unified runtime replay and benchmark |
 | `tasks/` | The functions behind the `uv run` scripts above |
-| `simulation/` | Everything that models the physical world: EPANET/WNTR pipe network (`scripts/`), real-time 21-node + LoRa radio simulator (`live/`), ns-3 LoRaWAN check (`ns3/`), and parked 3D simulator (`webots/`) |
+| `simulation/dashboard/` | Everything that models the physical world: EPANET/WNTR pipe network (`scripts/`), real-time 21-node + LoRa radio simulator (`live/`), ns-3 LoRaWAN check (`ns3/`), and parked 3D simulator (`webots/`) |
+| `simulation/scale/` | Scaled-simulation project and its documentation |
 | `planning/baselines.md` | *(Planned)* Cloud-dependent baseline (Ali et al. [6]) and single-task edge baselines kept separate from the Aqua Edge code for fair comparison |
 | `planning/experiments.md` | *(Planned)* Evaluation scripts that feed identical scenarios and controlled outages (0 min–24 h) into the Aqua Edge code (`edge/`, `gateway/`) and the baselines to measure all 6 Slide 10 metrics |
 
@@ -206,5 +209,5 @@ The libraries for the simulation, the experiments and some tests (`numpy`, `pand
 Run every existing simulation check in one go:
 
 ```sh
-sh simulation/check_all.sh
+sh simulation/dashboard/check_all.sh
 ```

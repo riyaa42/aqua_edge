@@ -6,21 +6,21 @@ __pycache__/
 # Paper PDFs are copyrighted and this repo is public: see presentation/initial/references.md
 presentation/**/Papers/
 
-# Downloaded or regenerated simulation files (see simulation/README.md)
-simulation/data/swifeed/*
-!simulation/data/swifeed/.gitkeep
-simulation/data/cache_county/
-simulation/results/
-simulation/webots/results/
-simulation/temp.*
+# Downloaded or regenerated simulation files (see simulation/dashboard/README.md)
+simulation/dashboard/data/swifeed/*
+!simulation/dashboard/data/swifeed/.gitkeep
+simulation/dashboard/data/cache_county/
+simulation/dashboard/results/
+simulation/dashboard/webots/results/
+simulation/dashboard/temp.*
 temp.*
 
 # Webots per-user window layout
 *.wbproj
 
 # Live simulation output (rebuilt every run)
-simulation/live/run/
-simulation/ns3/replay_result.csv
+simulation/dashboard/live/run/
+simulation/dashboard/ns3/replay_result.csv
 detection/leakage/results/
 detection/consumption/results/
 

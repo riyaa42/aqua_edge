@@ -9,7 +9,7 @@ alert never changes what is measured next. The data is synthetic: results show w
 these signals, not how they would do in a real building.
 
 Normal flat use comes from the project's bursty demand generator (make_bursty_pattern in
-simulation/scripts/build_society.py). Water-quality background has two noise levels: "steady", and
+simulation/dashboard/scripts/build_society.py). Water-quality background has two noise levels: "steady", and
 "replay", the noise of sensors.csv.
 """
 import argparse
@@ -31,7 +31,7 @@ from gateway.topology import Topology
 from hal.packet import sim_key
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-sys.path.insert(0, os.path.join(ROOT, "simulation", "scripts"))
+sys.path.insert(0, os.path.join(ROOT, "simulation", "dashboard", "scripts"))
 from build_society import LITRES_PER_FLAT_DAY, make_bursty_pattern  # noqa: E402
 
 DAY, H = 86400, 3600

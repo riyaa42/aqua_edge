@@ -21,7 +21,7 @@ from wntr.network.controls import Control, ControlAction
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(os.path.dirname(HERE))
 sys.path[:0] = [
-    os.path.join(ROOT, "simulation", "scripts"),
+    os.path.join(ROOT, "simulation", "dashboard", "scripts"),
 ]
 
 from edge.aqua_edge import FlatNode, TankNode, DAY, HOUR  # noqa: E402
@@ -29,7 +29,7 @@ from gateway.core import Gateway, Topology  # noqa: E402
 from tests.offline_radio import exchange  # noqa: E402
 from hal.packet import sim_key  # noqa: E402
 
-DATA = os.path.join(ROOT, "simulation", "data", "swifeed")
+DATA = os.path.join(ROOT, "simulation", "dashboard", "data", "swifeed")
 LEAK_ALERTS = {"LEAK_NIGHT_FLOW", "LEAK_CONTINUOUS_FLOW", "LEAK_PRESSURE_DROP"}
 CONSUMPTION_ALERTS = {"ABNORMAL_CONSUMPTION"}
 

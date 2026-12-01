@@ -2,7 +2,7 @@
 
 Status as of 11 November 2026, branch `live-simulation`. This file is the single place to catch up on the project: what exists, why it was built that way, how to check it, and what is still open. Read it first, then follow the links into the folder READMEs for detail.
 
-**Suggested reading order:** this file, then `leak_detection/README.md` (detection method and math), `simulation/LIVE_SIMULATION.md` (simulation and radio), `firmware/README.md`, `tinyml/README.md`, `circuit_plan.md` (hardware), `branch_reference.md` (alignment & experimentation plan).
+**Suggested reading order:** this file, then `leak_detection/README.md` (detection method and math), `simulation/dashboard/LIVE_SIMULATION.md` (simulation and radio), `firmware/README.md`, `tinyml/README.md`, `circuit_plan.md` (hardware), `branch_reference.md` (alignment & experimentation plan).
 
 ---
 
@@ -19,13 +19,13 @@ Aqua Edge (CSD457 Internet of Things; earlier names: JalRakshak, HydroDrive) is 
 | `firmware/aqua_edge.py` | **The real node code.** Flat node and tank node. Standard library only. Talks to hardware only through a small hardware layer object (`hal`). |
 | `firmware/gateway.py` | **The real gateway code.** ACKs, building check, silent nodes, supply events, repeat alerts, clock check. Has a self-check (`python3 firmware/gateway.py`). |
 | `leak_detection/README.md` | How leak detection works: checks, math, timing, results, known problems. |
-| `leak_detection/compare_leaks.py` | Flow vs pressure experiment (35 runs). Run from `simulation/`. Results go to `leak_detection/results/` (not in git). |
+| `leak_detection/compare_leaks.py` | Flow vs pressure experiment (35 runs). Run from `simulation/dashboard/`. Results go to `leak_detection/results/` (not in git). |
 | `tinyml/` | Water-quality model: `train_quality.py` (data, training, 8-bit quantization, tests), results, datasets. The node runs `firmware/quality_model.py`. |
-| `simulation/live/` | **Main test system.** Live simulation: water engine, timekeeper, one process or Docker container per node, LoRa radio model, control panel, checker, scenarios. |
-| `simulation/ns3/` | ns-3 (research network simulator) with the LoRaWAN module, in Docker. Produces the radio link table and replays live runs to cross-check the radio model. |
-| `simulation/webots/` | Older 3D test bench (Webots), the pre-made 48 h sensor scenario, and `run_offline.py` (fast firmware test without Webots). Parked, see section 6. |
-| `simulation/scripts/build_society.py` | Builds the building B water network used everywhere. |
-| `simulation/check_all.sh` | **Runs every check in one go** (about 4 minutes). |
+| `simulation/dashboard/live/` | **Main test system.** Live simulation: water engine, timekeeper, one process or Docker container per node, LoRa radio model, control panel, checker, scenarios. |
+| `simulation/dashboard/ns3/` | ns-3 (research network simulator) with the LoRaWAN module, in Docker. Produces the radio link table and replays live runs to cross-check the radio model. |
+| `simulation/dashboard/webots/` | Older 3D test bench (Webots), the pre-made 48 h sensor scenario, and `run_offline.py` (fast firmware test without Webots). Parked, see section 6. |
+| `simulation/dashboard/scripts/build_society.py` | Builds the building B water network used everywhere. |
+| `simulation/dashboard/check_all.sh` | **Runs every check in one go** (about 4 minutes). |
 | `circuit_plan.md` | Updated hardware components, USB power, and dataset-replay connections. |
 | `presentation/initial/` | First review: slides, speaking script, Q&A prep, reference list. |
 
@@ -86,11 +86,11 @@ Airtime is about 67 ms per 29-byte summary and 46 ms per 14-byte ACK at SF7 (was
 
 | Setup | Water | Radio | Use |
 |---|---|---|---|
-| **Live simulation** (`simulation/live/`) | EPANET through WNTR (Python library driving the EPANET pipe simulator), stepped minute by minute, so leaks can be added mid-run | `live/radio.py`: airtime, collisions, cuts, weak links; checked against ns-3 replay | **Main test.** Real firmware in 22 processes, or 24 Docker containers (nodes, gateway, timekeeper, control panel) |
-| **Offline test** (`simulation/webots/run_offline.py`) | Pre-made 48 h file `webots/data/sensors.csv` | Outage times only | 1-second firmware regression test |
-| **Webots** (`simulation/webots/`) | Same pre-made file | Simple in range / out of range | 3D view only; parked |
+| **Live simulation** (`simulation/dashboard/live/`) | EPANET through WNTR (Python library driving the EPANET pipe simulator), stepped minute by minute, so leaks can be added mid-run | `live/radio.py`: airtime, collisions, cuts, weak links; checked against ns-3 replay | **Main test.** Real firmware in 22 processes, or 24 Docker containers (nodes, gateway, timekeeper, control panel) |
+| **Offline test** (`simulation/dashboard/webots/run_offline.py`) | Pre-made 48 h file `webots/data/sensors.csv` | Outage times only | 1-second firmware regression test |
+| **Webots** (`simulation/dashboard/webots/`) | Same pre-made file | Simple in range / out of range | 3D view only; parked |
 
-Docker: `simulation/live/Dockerfile` builds **one** image (Python 3.12 + libraries, no code); `simulation/live/compose.yaml` starts one container per node from it, mounts `simulation/` and `firmware/` into each, and gives each its `NODE_ID`. Editing the firmware needs no rebuild.
+Docker: `simulation/dashboard/live/Dockerfile` builds **one** image (Python 3.12 + libraries, no code); `simulation/dashboard/live/compose.yaml` starts one container per node from it, mounts `simulation/dashboard/` and `firmware/` into each, and gives each its `NODE_ID`. Editing the firmware needs no rebuild.
 
 Water quality values in the simulation are made up (EPANET cannot model pH or TDS).
 
@@ -98,7 +98,7 @@ Water quality values in the simulation are made up (EPANET cannot model pH or TD
 
 ## 4. Current results
 
-From `sh simulation/check_all.sh` on 11 November 2026: **all checks pass.**
+From `sh simulation/dashboard/check_all.sh` on 11 November 2026: **all checks pass.**
 
 | Scenario | Result |
 |---|---|
@@ -134,7 +134,7 @@ From `sh simulation/check_all.sh` on 11 November 2026: **all checks pass.**
 1. **Water-quality model classes:** settled as normal / runoff / chemical (the firmware's alerts and Sharma et al. [1]); labels from IS 10500 on mixtures of real tap water. Revisit if the team wants a "normal vs unusual for this tank" check too (`tinyml/README.md` section 4).
 2. **Timestamps** (section 3.4): agree UTC Unix seconds and ISO 8601 logs, then build.
 3. **Webots:** keep as 3D demo or drop (was it promised in the proposal?).
-4. **Pass marks** in `simulation/live/check_comms.py` are placeholders; agree final values.
+4. **Pass marks** in `simulation/dashboard/live/check_comms.py` are placeholders; agree final values.
 5. **What happens on a daytime too-much alert:** alert the resident only, or more?
 
 Settled on 11 November 2026: nodes on mains power, gateway = LoRa + ESP32 + laptop (decision D12).
@@ -156,7 +156,7 @@ Settled on 11 November 2026: nodes on mains power, gateway = LoRa + ESP32 + lapt
 | Retry storm during long radio cuts | About 13,000 re-send attempts in 3.5 h; add backoff. |
 | No location for downtake leaks | Building check says "pipe leak", not which floor. |
 | Simulation-only parts | CAD, radio and clock setting are imitated; ns-3 uses EU868 (no Indian band in the module); one uplink channel modelled (IN865 has 3); keys are made from the node name (`sim_key`), real key files on the SD card are not built yet. |
-| `matplotlib` is in `simulation/pyproject.toml` but nothing imports it directly | Can probably be removed. |
+| `matplotlib` is in `simulation/dashboard/pyproject.toml` but nothing imports it directly | Can probably be removed. |
 
 ---
 
@@ -166,7 +166,7 @@ Settled on 11 November 2026: nodes on mains power, gateway = LoRa + ESP32 + lapt
 
 1. Decide open decision 1 (quality model classes).
 2. **Real Raspberry Pi 4 test:** run one node's firmware with simulated readings; measure memory (`/usr/bin/time -v`), processor (`htop`), temperature (`vcgencmd measure_temp`).
-3. **Hardware layers** (same interface as `NetHAL` in `simulation/live/node.py`):
+3. **Hardware layers** (same interface as `NetHAL` in `simulation/dashboard/live/node.py`):
    - `firmware/pi_hal.py` for the nodes: reads recorded sensor readings row by row from a file (the sensors are simulated), plus the real LoRa module with CAD, DS3231 clock, SD card, buzzer and LED.
    - A laptop hardware layer for the gateway that exchanges packets with the ESP32 over USB serial, plus a small ESP32 program that bridges LoRa and serial (and sends the ACKs the laptop asks for).
 4. **TinyML model:** done (2026-11-23). Next step there: lab tests with tap water spiked with known runoff or cleaner.
@@ -184,10 +184,10 @@ Settled on 11 November 2026: nodes on mains power, gateway = LoRa + ESP32 + lapt
 From the repo root:
 
 ```
-sh simulation/check_all.sh          # everything: self-checks, offline test, two live scenarios (~4 min)
+sh simulation/dashboard/check_all.sh          # everything: self-checks, offline test, two live scenarios (~4 min)
 ```
 
-From `simulation/`:
+From `simulation/dashboard/`:
 
 ```
 sh live/run_local.sh --scenario live/scenarios/standard.jsonl     # live run, no Docker (~1 min)
@@ -200,15 +200,15 @@ sh ns3/run_ns3.sh                                                 # ns-3 link ta
 sh ns3/run_ns3.sh replay                                          # ns-3 replay of the last live run
 ```
 
-Scenarios are JSON lines in `simulation/live/scenarios/` (leaks, quality events, radio cuts, at given times).
+Scenarios are JSON lines in `simulation/dashboard/live/scenarios/` (leaks, quality events, radio cuts, at given times).
 
 ---
 
 ## 10. Working conventions
 
 - **Branch:** work is on `live-simulation`; the team repo is `riyaa42/aqua_edge`. Push after every significant change.
-- **Before pushing:** run `sh simulation/check_all.sh`; stage only the files you changed (check `git status`).
-- **Keep out of git:** paper PDFs (copyrighted; the repo is public; see `presentation/initial/references.md`), downloaded datasets (`tinyml/data/`), run output (`simulation/live/run/`, `leak_detection/results/`).
+- **Before pushing:** run `sh simulation/dashboard/check_all.sh`; stage only the files you changed (check `git status`).
+- **Keep out of git:** paper PDFs (copyrighted; the repo is public; see `presentation/initial/references.md`), downloaded datasets (`tinyml/data/`), run output (`simulation/dashboard/live/run/`, `leak_detection/results/`).
 - **One firmware copy:** every test loads `firmware/`. Never copy firmware into a test folder.
 - **Every folder has a README** saying what is inside; update it with the code.
 - **Self-checks:** each piece of logic has one runnable check (usually an `if __name__ == "__main__":` block with `assert`s).
@@ -242,7 +242,7 @@ Full citations: `presentation/initial/references.md`.
 | 0442ff1 | Flow vs pressure comparison |
 | 51cfc47 | Flow leak scenario |
 | b355475 | Leak detection write-up |
-| 4f7867a | Repo reorganised into firmware/, leak_detection/, tinyml/, simulation/ |
+| 4f7867a | Repo reorganised into firmware/, leak_detection/, tinyml/, simulation/dashboard/ |
 | f2be60b | Flow-only firmware; silent-node alert, building check re-arm, clock check; timing docs |
 | 07fd3bd | ns3/ moved back after an accidental move |
 | 67e849f | docs/ folder; `check_all.sh` |

@@ -60,7 +60,7 @@ When migrating code incrementally from `origin/live-simulation` into the new `ed
 * **Add exponential retry backoff:** During a 3.5-hour outage, nodes currently retry every 2 minutes (~13,000 retries). Add exponential backoff to respect duty-cycle and airtime limits (Paper [4]).
 * **Use UTC Unix / ISO-8601 timestamps:** Replace simulation-relative seconds (`0, 60, 120...`) with DS3231 RTC-backed UTC Unix seconds and ISO-8601 logs.
 
-### 2.6 Hydraulic & Network Simulation Realism (`simulation/` — Paper [5])
+### 2.6 Hydraulic & Network Simulation Realism (`simulation/dashboard/` — Paper [5])
 * **Use realistic bursty household demand:** `build_society.py` gives all 20 flats the same smooth 24h `PATTERN` where flow never reaches zero for more than 6 hours (requiring `CONT_FLOW_MIN = 480` min = 8 hours). Replace with bursty residential demand (e.g., Cache County dataset) for realistic false-alarm and latency testing.
 * **Restore full LoRaWAN MAC & SWI-FEED baseline scripts:** `aqua_lora.cc` currently bypasses the NS-3 LoRaWAN MAC (`SetReceiveOkCallback`) on a single EU868 channel. Evaluate with full LoRaWAN MAC / IN865 channels, and retain SWI-FEED `NET_6` reproduction scripts for reference.
 

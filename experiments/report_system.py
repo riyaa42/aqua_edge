@@ -30,7 +30,7 @@ def clock(sample):
 
 
 def verdict(node, code, sample):
-    """Whether a detection matches an event planted in sensors.csv (simulation/webots/data/events.csv)."""
+    """Whether a detection matches an event planted in sensors.csv (simulation/dashboard/webots/data/events.csv)."""
     h = (sample - DAY) / 3600
     if node == "B-203" and code.startswith("LEAK_") and h >= 2:
         return "matches planted leak (from 02:00)"

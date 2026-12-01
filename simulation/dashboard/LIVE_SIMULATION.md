@@ -134,7 +134,7 @@ The scenario contains:
 
 ## 9. How to run
 
-From the `simulation/` folder:
+From the `simulation/dashboard/` folder:
 
 ```
 sh live/run_local.sh --scenario live/scenarios/standard.jsonl   # no Docker, one process per node

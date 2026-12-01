@@ -30,7 +30,7 @@ from detection.consumption.detectors import (  # noqa: E402
     EVENT_TYPES,
 )
 
-DATA = os.path.join(ROOT, "simulation", "data", "cache_county")
+DATA = os.path.join(ROOT, "simulation", "dashboard", "data", "cache_county")
 GAL_TO_L = 3.785411784
 DETECTORS = (
     ("statistical_baseline", StatisticalBaselineDetector),

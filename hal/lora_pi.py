@@ -22,7 +22,7 @@ from hal.common import (BW_BITS, CR_BITS, MAX_PAYLOAD, RECOVER_S, SYNC_WORD, TES
                         check_payload, listen_and_print)
 from hal.lora433 import FREQ_HZ, PREAMBLE, SF, TX_DBM, airtime_s
 
-# Same listen-before-talk rule as the simulation (simulation/live/radio.py)
+# Same listen-before-talk rule as the simulation (simulation/dashboard/live/radio.py)
 CAD_TRIES, CAD_BACKOFF_S = 5, (0.1, 1.0)
 RX_POLL_S = 0.01                      # how often the receive thread checks the radio
 RX_WAIT_S = airtime_s(MAX_PAYLOAD) + 0.05   # longest wait for a packet that is already coming in

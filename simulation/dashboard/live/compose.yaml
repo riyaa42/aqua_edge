@@ -1,5 +1,5 @@
 # The live simulation, one container per node:
-#   docker compose -f live/compose.yaml up        (run from simulation/)
+#   docker compose -f live/compose.yaml up        (run from simulation/dashboard/)
 # Control panel: http://localhost:8501   Results: live/run/ (score with python3 live/check_comms.py)
 # Scenario and speed: AQUA_SCENARIO=live/scenarios/standard.jsonl AQUA_DELAY=0.5 docker compose ... up
 x-env: &env

@@ -1,6 +1,6 @@
 #!/bin/sh
 # Download the SWI-FEED NET_6 network and published results (Pagano et al. [5], EPANET and NS-3
-# co-simulation of a water network) into data/swifeed/. Run from the simulation/ folder.
+# co-simulation of a water network) into data/swifeed/. Run from the simulation/dashboard/ folder.
 set -e
 mkdir -p data/swifeed
 cd data/swifeed

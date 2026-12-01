@@ -5,7 +5,7 @@
 
 The dataset is a CSV with one row per minute: the time in seconds first, then one column per node
 and sensor ("B-203:flow_lps"). The default is building B's 48 simulated hours, which
-simulation/webots/make_scenario.py writes. Standard library only.
+simulation/dashboard/webots/make_scenario.py writes. Standard library only.
 
     python3 -m edge.sensors B-203      # print the first readings
 """
@@ -13,7 +13,7 @@ import csv
 import os
 
 _ROOT_DIR = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-DATASET = os.path.join(_ROOT_DIR, "simulation", "webots", "data", "sensors.csv")
+DATASET = os.path.join(_ROOT_DIR, "simulation", "dashboard", "webots", "data", "sensors.csv")
 
 
 def _numbers(row, columns):

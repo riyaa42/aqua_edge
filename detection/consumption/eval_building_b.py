@@ -20,7 +20,7 @@ import wntr
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(os.path.dirname(HERE))
-sys.path[:0] = [os.path.join(ROOT, "simulation", "scripts")]
+sys.path[:0] = [os.path.join(ROOT, "simulation", "dashboard", "scripts")]
 
 import build_society as S  # noqa: E402
 from detection.consumption.detectors import (  # noqa: E402

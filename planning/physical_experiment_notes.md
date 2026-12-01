@@ -14,7 +14,7 @@ Notes on `gateway/physical_4node.json`, simulated-time summary alignment, and `u
 - **Fix:** `Node.step()` now calls `self.summarise(td, r)` using `td = self.sample_time()` instead of wall-clock `hal.now()`.
 - **Behaviour:**
   - 15-minute `SUM` block indices (`i = int(td // 900)`) align to dataset time across all nodes at both `--step-s 1` and `--step-s 60`, even if node processes start at different wall-clock times.
-  - Across Day 2 of `simulation/webots/data/sensors.csv` (`t = 86400..172740`, `1440` rows) after `--prime-s 86400`, each node emits `95` complete `SUM` blocks (`96..190`, or `96` when a boundary row at `t = 172800` follows).
+  - Across Day 2 of `simulation/dashboard/webots/data/sensors.csv` (`t = 86400..172740`, `1440` rows) after `--prime-s 86400`, each node emits `95` complete `SUM` blocks (`96..190`, or `96` when a boundary row at `t = 172800` follows).
   - Packet metadata (`m["t"]`, `ts_utc`, `ts_iso`) and real monotonic operational timers (`next_try`, `AirtimeBudget`, `STUCK_S`, `STALE_S`, `HEARD_S`) are unchanged.
 
 ## 3. `unmetered_homes` Mass-Balance Behaviour
@@ -25,5 +25,5 @@ Notes on `gateway/physical_4node.json`, simulated-time summary alignment, and `u
 
 ## 4. Compatibility with the Separate Cloud Baseline Branch
 
-- No packet formats (`hal/packet.py`), radio interfaces (`hal/`), topology schema (`gateway/topology.py`), or `simulation/webots/data/sensors.csv` were modified.
+- No packet formats (`hal/packet.py`), radio interfaces (`hal/`), topology schema (`gateway/topology.py`), or `simulation/dashboard/webots/data/sensors.csv` were modified.
 - The Cloud baseline branch can pull these commits cleanly from `main` without breaking shared HAL, topology, or dataset contracts.

@@ -1,6 +1,6 @@
 # Aqua Edge: Firmware
 
-The code for the nodes (the gateway's is in [`../gateway/`](../gateway/README.md), radio and packets in [`../hal/`](../hal/README.md), detection models in [`../detection/`](../detection/leakage/README.md)). The node logic never talks to hardware directly: it calls a small hardware layer (`hal`) for sensors, radio, clock, storage, buzzer, LEDs and valve. The simulation (`../simulation/`) plugs in a simulated layer; `board.py` is the node program's, with real pins on a Raspberry Pi or simulated ones in a container. **The Pi, radio, LEDs and valve relay have not been tested on real hardware.**
+The code for the nodes (the gateway's is in [`../gateway/`](../gateway/README.md), radio and packets in [`../hal/`](../hal/README.md), detection models in [`../detection/`](../detection/leakage/README.md)). The node logic never talks to hardware directly: it calls a small hardware layer (`hal`) for sensors, radio, clock, storage, buzzer, LEDs and valve. The simulation ([`../simulation/dashboard/`](../simulation/dashboard/)) plugs in a simulated layer; `board.py` is the node program's, with real pins on a Raspberry Pi or simulated ones in a container. **The Pi, radio, LEDs and valve relay have not been tested on real hardware.**
 
 | File | Runs on | What it does |
 |---|---|---|
@@ -105,6 +105,8 @@ The light stays red until the alert clears by its usual recovery rule, even whil
 
 `Dockerfile.edge` and the root `compose.yaml` run four virtual nodes next to the [gateway, broker and dashboard](../gateway/README.md#run-with-docker-compose). They replay the dataset, send the same encrypted packets over the Compose network (`../hal/udp.py`, port not published), and **only log** what their LEDs and valve would do. This image is not for a Raspberry Pi: [run the node directly there](../hal/README.md#running-on-the-pi).
 
+For a Podman shortcut that prepares the keys and `.env` before starting the services, run [`simulation/dashboard/run-virtual.sh`](../simulation/dashboard/run-virtual.sh) from the repository root.
+
 There is one setup: the `virtual-nodes` profile starts all four against one gateway and dashboard, with the tree `gateway/virtual_4node.json`.
 
 | Node | Planted in the data | What its valve does on day 2 (data time) |
@@ -149,7 +151,7 @@ sample = get_readings()                   # (time_s, {"flow_lps": ..., "pressure
 
 `board.py` calls `get_readings()` once per step. A flat gets `flow_lps` and `pressure_m`; the tank gets `level_m`, `inflow_lps`, `outflow_lps`, `ph`, `tds_ppm`, `turbidity_ntu` and `temp_c`. A missing or unreadable value is left out, and a failed read does not stop the node.
 
-- **Default dataset:** [`../simulation/webots/data/sensors.csv`](../simulation/webots/README.md): 48 hours of building B, one row per minute, **simulated, not measured**. Day 1 is normal; day 2 has planted leaks, a power cut and water-quality events.
+- **Default dataset:** [`../simulation/dashboard/webots/data/sensors.csv`](../simulation/dashboard/webots/README.md): 48 hours of building B, one row per minute, **simulated, not measured**. Day 1 is normal; day 2 has planted leaks, a power cut and water-quality events.
 - **Another dataset:** the same layout (time in seconds first, then one `<node>:<sensor>` column each). The node program takes it with `--csv`. A node with its own name, not one of building B's, needs this.
 - **It plays once.** After the last row the node stops reading but keeps sending and taking orders (`--exit-at-end` stops it). After a restart it carries on from its last saved row. `--step-s` only changes the pace; the readings keep the dataset's time of day.
 - To see a node's first readings: `python3 -m edge.sensors B-203`.

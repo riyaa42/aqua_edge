@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
 # 4 virtual nodes + gateway + MQTT broker + dashboard, with Podman.
-# Usage: ./run-virtual.sh [start|fresh|stop|logs [service]|status]
+# Usage: simulation/dashboard/run-virtual.sh [start|fresh|stop|logs [service]|status]
 #   start  (default) start, keeping saved state
 #   fresh  delete this setup's saved state (and dashboard history), then start
 set -euo pipefail
-cd "$(dirname "$(readlink -f "$0")")"
+cd "$(dirname "$(readlink -f "$0")")/../.."
 
 compose() { podman-compose --profile virtual-nodes "$@"; }
 nodes="B-TANK B-101 B-203 B-301"
@@ -51,7 +51,7 @@ start() {
         fi
         sleep 1
     done
-    echo "The dashboard did not answer. See: ./run-virtual.sh logs dashboard" >&2
+    echo "The dashboard did not answer. See: simulation/dashboard/run-virtual.sh logs dashboard" >&2
     return 1
 }
 

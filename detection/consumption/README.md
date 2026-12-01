@@ -16,7 +16,7 @@ Offline-first detection and evaluation of abnormal household water-consumption p
 
 In the firmware, `ABNORMAL_CONSUMPTION` comes from `aqua_edge.py`'s own copy of the high-flow rule (same thresholds, using the node's baseline); the detector's `UNUSUAL_HIGH_CONSUMPTION` event is discarded. "For N min" means consecutive readings: a missing minute restarts the count, and a gap over `1 h` also empties the 6h window.
 
-None of these events trigger `PIPE_LEAK`, `LEAK_TANK_DRAIN`, or count as leak detections in `../leakage/compare_leaks.py` or `../../simulation/live/check_comms.py`.
+None of these events trigger `PIPE_LEAK`, `LEAK_TANK_DRAIN`, or count as leak detections in `../leakage/compare_leaks.py` or `../../simulation/dashboard/live/check_comms.py`.
 
 ---
 
@@ -25,12 +25,12 @@ None of these events trigger `PIPE_LEAK`, `LEAK_TANK_DRAIN`, or count as leak de
 All four detectors in [`detectors.py`](detectors.py) were evaluated causally (1-minute steps, no future readings) on the same test sets. These are **not untouched hold-outs**: design choices in Section 3 were made after looking at results on them, so treat the scores as development results.
 
 1. **Building B EPANET/WNTR (`eval_building_b.py`):**
-   - Uses independent stochastic bursty household schedules (`../../simulation/scripts/build_society.py`, `bursty=True`, 60s steps, `L/s`).
+   - Uses independent stochastic bursty household schedules (`../../simulation/dashboard/scripts/build_society.py`, `bursty=True`, 60s steps, `L/s`).
    - **Test seeds (`303, 404, 505`)** (the script runs no separate validation seeds) across 3 flats (`B-401`, `B-203`, `B-G01`) produced `9` flat-series × `6` scenarios (`normal` + 5 injected categories) = `54` runs (`72 h` each: Day 1 learn, Days 2–3 test). False positives are counted on the `normal` runs and before each injection; alerts after an injection window are not scored.
    - Resource usage was measured with `time.perf_counter()` (`us/step`) and `tracemalloc` (`peak_ram_kb`).
 
 2. **Cache County Real Household Data (`eval_cache_county.py`):**
-   - Source: HydroShare [`0b72cddfc51c45b188e0e6cd8927227e`](https://www.hydroshare.org/resource/0b72cddfc51c45b188e0e6cd8927227e) (5 homes downloaded under `../../simulation/data/cache_county/`: Sites `003, 006, 010, 020, 031`).
+   - Source: HydroShare [`0b72cddfc51c45b188e0e6cd8927227e`](https://www.hydroshare.org/resource/0b72cddfc51c45b188e0e6cd8927227e) (5 homes downloaded under `../../simulation/dashboard/data/cache_county/`: Sites `003, 006, 010, 020, 031`).
    - `4 s` pulse counts are converted to 60s `L/s` via `Pulses * MeterResolution * 3.785411784 / 60`. The data has no pipe-leak or anomaly labels.
    - **The recordings have long gaps.** Minutes without samples are kept missing, not counted as zero flow. Each series starts at the first midnight, so hour-of-day rules see clock time.
    - **Chronological split (no random shuffling):** Days `1–7` train, Days `8–14` validation, Days `15–30` test. Of the `80` calendar house-days in the test window, only **`30.0` contain data** (Site `003`: `16.0`; `006`: `3.9`; `010`: `0`; `020`: `8.7`; `031`: `1.4`).
@@ -77,7 +77,7 @@ All four detectors in [`detectors.py`](detectors.py) were evaluated causally (1-
 
 ## 6. Running the Tests
 
-Cache County needs `sites.csv` and `site{003,006,010,020,031}qc_data.csv` from HydroShare in `../../simulation/data/cache_county/`. Evaluation JSON is written to `results/` (ignored by Git).
+Cache County needs `sites.csv` and `site{003,006,010,020,031}qc_data.csv` from HydroShare in `../../simulation/dashboard/data/cache_county/`. Evaluation JSON is written to `results/` (ignored by Git).
 
 ```bash
 uv run python -m detection.consumption.eval_building_b

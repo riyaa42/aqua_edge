@@ -161,7 +161,7 @@ def check_compose_files():
     for source in sources:
         assert os.path.exists(os.path.join(ROOT, source)) and any(
             source == i[1:] or source.startswith(i[1:] + "/") for i in ignored if i.startswith("!")), source
-    assert ignored.index("!simulation/webots/data/sensors.csv") > ignored.index("**/data")
+    assert ignored.index("!simulation/dashboard/webots/data/sensors.csv") > ignored.index("**/data")
     nodes = compose[compose.index("x-node:"):]
     assert "devices:" not in nodes and '"gpio"' not in nodes and '"lora"' not in nodes
     # the four virtual nodes, one profile, and a tree with exactly those nodes

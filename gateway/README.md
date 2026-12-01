@@ -113,7 +113,7 @@ To use a tree:
 1. **Keys.** [Make a key file](../hal/README.md#setting-up-keys) holding `GATEWAY` and every node in the tree.
 2. **Gateway.** `--tree path.json` or `AQUA_TOPOLOGY_PATH` (the dashboard server reads the same variable). With Docker Compose, set `GATEWAY_TREE`. MQTT topics use the tree's `building` unless `--building` is given.
 3. **Pi.** Copy the same tree to it: `uv run edge-based-node pi-flat --keys pi-flat_keys.json --tree lab.json --csv sensors.csv`. The tree decides whether the node runs the tank or the flat checks. The CSV needs columns named for this node, such as `pi-flat:flow_lps`.
-4. **Virtual nodes** started the same way need nothing more. Code that builds a `FlatNode` or `TankNode` itself must first call `hal.packet.add_names(topology.radio_ids)`. The live simulation (`../simulation/live/`) still runs building B only.
+4. **Virtual nodes** started the same way need nothing more. Code that builds a `FlatNode` or `TankNode` itself must first call `hal.packet.add_names(topology.radio_ids)`. The live simulation (`../simulation/dashboard/live/`) still runs building B only.
 
 **Use a new data folder (`--data`) for a different building.** Saved state remembers which message numbers were seen for each name, so a node reusing a name with a fresh counter would be treated as a replay. With Docker Compose the state is in the `gateway-data` volume, which stays when you change `GATEWAY_TREE`; `docker compose -p <another name> up` gives a building its own volumes. The dashboard also keeps what it was sent under the gateway's name.
 

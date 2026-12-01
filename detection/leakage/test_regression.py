@@ -19,8 +19,8 @@ import numpy as np
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(os.path.dirname(HERE))
 sys.path[:0] = [
-    os.path.join(ROOT, "simulation", "live"),
-    os.path.join(ROOT, "simulation", "scripts"),
+    os.path.join(ROOT, "simulation", "dashboard", "live"),
+    os.path.join(ROOT, "simulation", "dashboard", "scripts"),
 ]
 
 from edge.aqua_edge import FlatNode, TankNode, DAY, HOUR  # noqa: E402

@@ -21,7 +21,7 @@ All numbers below come from the code in `../../edge/aqua_edge.py` (the node firm
 | Silent nodes, clock check | `../../gateway/core.py` | `Gateway.check_silence`, `Gateway.check_clock` |
 | New vs repeat alert | `../../gateway/core.py` | `Gateway.check_repeat` |
 | Flow vs pressure comparison | `compare_leaks.py` (this folder) | |
-| Live test scenario | `../../simulation/live/scenarios/flow_leaks.jsonl` | |
+| Live test scenario | `../../simulation/dashboard/live/scenarios/flow_leaks.jsonl` | |
 
 The same firmware files run in the simulation now and are meant to run on the Raspberry Pi 3B nodes and the gateway laptop later.
 
@@ -281,7 +281,7 @@ In the simulation results, "reached gateway +1 min" comes from the simulator, wh
 
 ### 8.1 Full live system test
 
-The whole system ran for 48 simulated hours: real firmware on 22 nodes, the real gateway, the LoRa radio model. Scenario: `../../simulation/live/scenarios/flow_leaks.jsonl`.
+The whole system ran for 48 simulated hours: real firmware on 22 nodes, the real gateway, the LoRa radio model. Scenario: `../../simulation/dashboard/live/scenarios/flow_leaks.jsonl`.
 
 | Leak added | Caught by | Reached gateway |
 |---|---|---|
@@ -370,12 +370,12 @@ For full benchmark numbers, confusion matrices, and multi-dataset results, see [
 
 From the repository root (using the root `uv` environment). The two data validations need downloads, which Git ignores:
 
-- SWI-FEED: from `simulation/`, run `sh scripts/get_swifeed_data.sh`.
-- Cache County ([HydroShare `0b72cddfc51c45b188e0e6cd8927227e`](https://www.hydroshare.org/resource/0b72cddfc51c45b188e0e6cd8927227e)): put `sites.csv`, and `siteNNNqc_data.csv` and `LabelledEvents_site_NNN.csv` for sites 003, 006, 010, 020, 031, in `simulation/data/cache_county/`.
+- SWI-FEED: from `simulation/dashboard/`, run `sh scripts/get_swifeed_data.sh`.
+- Cache County ([HydroShare `0b72cddfc51c45b188e0e6cd8927227e`](https://www.hydroshare.org/resource/0b72cddfc51c45b188e0e6cd8927227e)): put `sites.csv`, and `siteNNNqc_data.csv` and `LabelledEvents_site_NNN.csv` for sites 003, 006, 010, 020, 031, in `simulation/dashboard/data/cache_county/`.
 
 ```
-sh simulation/live/run_local.sh --scenario simulation/live/scenarios/flow_leaks.jsonl   # full live system, three leaks
-python3 simulation/live/check_comms.py                                                  # PASS/FAIL report for that run
+sh simulation/dashboard/live/run_local.sh --scenario simulation/dashboard/live/scenarios/flow_leaks.jsonl   # full live system, three leaks
+python3 simulation/dashboard/live/check_comms.py                                                  # PASS/FAIL report for that run
 python3 -m gateway.core                                                                         # gateway self-check (re-arm, silent node, clock)
 uv run python -m tests.test_gateway_analytics                                           # recovery, replay, block order, restart
 uv run python -m detection.leakage.compare_leaks                                           # flow vs pressure, 35 runs (~5 min; see note in the file)

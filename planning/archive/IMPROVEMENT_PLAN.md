@@ -14,7 +14,7 @@ It comes from two reviews:
 - **The radio stays plain LoRa.** We borrow three ideas from LoRaWAN: signatures, counters and binary messages.
 - **Every step:**
   - every new piece of logic gets one runnable self-check
-  - `sh simulation/check_all.sh` passes
+  - `sh simulation/dashboard/check_all.sh` passes
   - the docs are updated
   - the work is pushed
 
@@ -56,10 +56,10 @@ It comes from two reviews:
 Carried over from the leak detection review. Remove the following:
 
 - `close_valve`, `open_valve` and `valve_closed` in the firmware
-- `set_valve` in the hardware layers (`simulation/live/node.py`, `simulation/webots/webots_hal.py`)
+- `set_valve` in the hardware layers (`simulation/dashboard/live/node.py`, `simulation/dashboard/webots/webots_hal.py`)
 - valve mentions in the docs
 
-In `simulation/webots/run_offline.py`, replace the "no false valve closures" test with a "no false alerts" test.
+In `simulation/dashboard/webots/run_offline.py`, replace the "no false valve closures" test with a "no false alerts" test.
 
 ### 2.3 Save the baseline to SD
 
@@ -108,7 +108,7 @@ It is used by the nodes and the gateway, and needs only the standard library (`s
   3. The existing checks (clock, repeat alert and the rest) run as today.
 - **ACKs are signed by the gateway too.** A node only deletes a message after a correctly signed ACK.
 - **Why we can't simply require "counter higher than the last one".** Store-and-forward and our priority order (alerts first) mean messages arrive out of order on purpose. The gateway therefore keeps a saved record of the counters it has already seen for each node. This is the same idea as today's duplicate removal, but saved to disk so it survives a gateway restart.
-- **Simulation.** `simulation/live/radio.py` line 71 counts JSON bytes. Switch it to the packed length. Airtime and collision results will change, so re-run every check and update the result numbers in the docs.
+- **Simulation.** `simulation/dashboard/live/radio.py` line 71 counts JSON bytes. Switch it to the packed length. Airtime and collision results will change, so re-run every check and update the result numbers in the docs.
 - **Self-checks:**
   - pack then unpack returns the same message
   - a changed byte fails the tag check
@@ -173,7 +173,7 @@ Defaults chosen when building: **4-byte tag** (`TAG_BYTES`, the same size LoRaWA
 ### 5.1 Reading sensor rows from a file
 
 - **What.** On the real Pi, the node reads one row per minute from a CSV file in place of real sensors. Example columns: `t, flow_lps, pressure_m` for flats, and `t, outflow_lps, level_m, ph, tds, turbidity, temp_c` for the tank.
-- **How.** One small hardware layer with the same interface as `NetHAL` in `simulation/live/node.py`. Its `read()` returns the next row. Each node's file is exported from the simulation, so hardware and simulation runs can be compared row for row.
+- **How.** One small hardware layer with the same interface as `NetHAL` in `simulation/dashboard/live/node.py`. Its `read()` returns the next row. Each node's file is exported from the simulation, so hardware and simulation runs can be compared row for row.
 - **Hardware parts.** The radio (LoRa module), clock, SD card, buzzer and LED are real.
 
 ### 5.2 Read-only system with an overlay

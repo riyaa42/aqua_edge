@@ -148,7 +148,7 @@ if __name__ == "__main__":
     assert b.valve_for("B-203") == "B-203" and b.valve_for("B-D1") == "B-TANK"   # no junction valves
 
     # The flats are the ones in the building's water model
-    inp = os.path.join(_GW_DIR, "..", "simulation", "webots", "data", "building_B_scenario.inp")
+    inp = os.path.join(_GW_DIR, "..", "simulation", "dashboard", "webots", "data", "building_B_scenario.inp")
     if os.path.exists(inp):
         with open(inp) as f:
             pipes = [line.split() for line in f.read().split("[PIPES]")[1].split("[PUMPS]")[0].splitlines()]

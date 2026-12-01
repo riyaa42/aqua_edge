@@ -24,8 +24,8 @@ import wntr
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
 sys.path[:0] = [
-    os.path.join(ROOT, "simulation", "webots"),
-    os.path.join(ROOT, "simulation", "scripts"),
+    os.path.join(ROOT, "simulation", "dashboard", "webots"),
+    os.path.join(ROOT, "simulation", "dashboard", "scripts"),
 ]
 
 from edge.aqua_edge import EdgeRuntime, FlatNode, TankNode, DAY  # noqa: E402

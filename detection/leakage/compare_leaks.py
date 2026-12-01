@@ -26,7 +26,7 @@ from multiprocessing import Pool
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path[:0] = [
-    os.path.join(HERE, "..", "..", "simulation", "live"),
+    os.path.join(HERE, "..", "..", "simulation", "dashboard", "live"),
 ]
 from water import Water, LEAK_SIZES_LPS  # noqa: E402
 from edge.aqua_edge import FlatNode, TankNode, DAY  # noqa: E402
