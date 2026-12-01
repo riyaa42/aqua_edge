@@ -1,0 +1,3 @@
+alerts*.csv
+*.log
+__pycache__/
